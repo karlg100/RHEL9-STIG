@@ -1,0 +1,53 @@
+---
+# Read persistent state for each selected control: live facts do not include
+# options written by an earlier state: present task before the deferred reboot.
+- name: Read persistent boot mount configuration
+  ansible.builtin.slurp:
+    src: /etc/fstab
+  register: rhel9stig_boot_fstab
+
+- name: Identify the persistent boot mount entry
+  ansible.builtin.set_fact:
+    rhel9stig_boot_fstab_entries: >-
+      {{ rhel9stig_boot_fstab.content | b64decode |
+         regex_findall('(?m)^[\t ]*[^#\s]\S*[\t ]+/boot(?:[\t ]+[^\n]*)?$') }}
+    rhel9stig_boot_fstab_fields: >-
+      {{ rhel9stig_boot_fstab.content | b64decode |
+         regex_findall('(?m)^([\t ]*[^#\s]\S*[\t ]+/boot[\t ]+[^#\s]\S*[\t ]+)([^#\s]\S*)([^\n]*)$') }}
+
+- name: Require an unambiguous persistent boot mount entry
+  ansible.builtin.assert:
+    that:
+      - rhel9stig_boot_fstab_entries | length <= 1
+      - rhel9stig_boot_fstab_entries | length == rhel9stig_boot_fstab_fields | length
+    fail_msg: The /boot fstab entry must be unique and contain source, target, filesystem type and options.
+    quiet: true
+
+- name: Preserve saved boot options while adding the selected restriction
+  vars:
+    rhel9stig_boot_saved_options: >-
+      {{ rhel9stig_boot_fstab_fields[0][1].split(',')
+          if rhel9stig_boot_fstab_fields | length else item.options.split(',') }}
+  ansible.builtin.set_fact:
+    rhel9stig_boot_mount_options: >-
+      {{ ((rhel9stig_boot_saved_options |
+            reject('equalto', rhel9stig_boot_mount_option | regex_replace('^no', '')) | list) +
+           ([] if rhel9stig_boot_saved_options | select('equalto', rhel9stig_boot_mount_option) | list | length > 0 else [rhel9stig_boot_mount_option])) | join(',') }}
+
+- name: Update only the saved boot mount options
+  when: rhel9stig_boot_fstab_fields | length == 1
+  ansible.builtin.lineinfile:
+    path: /etc/fstab
+    regexp: '^[\t ]*[^#\s]\S*[\t ]+/boot[\t ]+[^#\s]\S*[\t ]+[^#\s]\S*[^\n]*$'
+    line: "{{ rhel9stig_boot_fstab_fields[0][0] }}{{ rhel9stig_boot_mount_options }}{{ rhel9stig_boot_fstab_fields[0][2] }}"
+  notify: Change_requires_reboot
+
+- name: Add a persistent entry for a separately mounted boot filesystem
+  when: rhel9stig_boot_fstab_fields | length == 0
+  ansible.posix.mount:
+    path: /boot
+    src: "{{ 'UUID=' + item.uuid if item.uuid | default('', true) | length else item.device }}"
+    fstype: "{{ item.fstype }}"
+    opts: "{{ rhel9stig_boot_mount_options }}"
+    state: present
+  notify: Change_requires_reboot

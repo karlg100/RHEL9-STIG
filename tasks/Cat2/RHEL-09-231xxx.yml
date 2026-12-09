@@ -313,8 +313,6 @@
   when:
     - rhel_09_231095
     - rhel9stig_legacy_boot
-    - item.mount == '/boot'
-    - "'nodev' not in item.options"
   tags:
     - RHEL-09-231095
     - CAT2
@@ -323,22 +321,20 @@
     - SV-257860r1044940_rule
     - V-257860
     - NIST800-53R4_CM-7
-  notify: Change_requires_reboot
-  ansible.posix.mount:
-    path: '/boot'
-    src: "UUID={{ item.uuid }}"
-    fstype: "{{ item.fstype }}"
-    opts: "{{ item.options }},nodev"
-    state: present
-  loop: "{{ ansible_facts.mounts }}"
-  loop_control:
-    label: "{{ item.device }}"
+  block:
+    - name: Persist the nodev restriction on the boot filesystem
+      when: item.mount == '/boot'
+      ansible.builtin.include_tasks:
+        file: ../boot_mount_options.yml
+      vars:
+        rhel9stig_boot_mount_option: nodev
+      loop: "{{ ansible_facts.mounts }}"
+      loop_control:
+        label: "{{ item.device }}"
 
 - name: "MEDIUM | RHEL-09-231100 | PATCH | RHEL 9 must prevent files with the setuid and setgid bit set from being executed on the /boot directory. | BIOS based OS"
   when:
     - rhel_09_231100
-    - item.mount == '/boot'
-    - "'nosuid' not in item.options"
   tags:
     - RHEL-09-231100
     - CAT2
@@ -347,16 +343,16 @@
     - SV-257861r1044941_rule
     - V-257861
     - NIST800-53R4_CM-7
-  notify: Change_requires_reboot
-  ansible.posix.mount:
-    path: '/boot'
-    src: "UUID={{ item.uuid }}"
-    fstype: "{{ item.fstype }}"
-    opts: "{{ item.options }}{% if rhel_09_231100 %},nodev{% endif %},nosuid"
-    state: present
-  loop: "{{ ansible_facts.mounts }}"
-  loop_control:
-    label: "{{ item.device }}"
+  block:
+    - name: Persist the nosuid restriction on the boot filesystem
+      when: item.mount == '/boot'
+      ansible.builtin.include_tasks:
+        file: ../boot_mount_options.yml
+      vars:
+        rhel9stig_boot_mount_option: nosuid
+      loop: "{{ ansible_facts.mounts }}"
+      loop_control:
+        label: "{{ item.device }}"
 
 - name: "MEDIUM | RHEL-09-231105 | PATCH | RHEL 9 must prevent files with the setuid and setgid bit set from being executed on the /boot/efi directory. | UEFI based OS"
   when:
