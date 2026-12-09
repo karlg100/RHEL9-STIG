@@ -1,0 +1,48 @@
+---
+
+- name: AIDE - Check for DB file
+  ansible.builtin.stat:
+    path: "{{ rhel9stig_aide_db_file }}"
+  register: discovered_aide_db_file
+
+- name: AIDE - Discover age of DB
+  when: discovered_aide_db_file.stat.exists
+  ansible.builtin.find:
+    path: "{{ rhel9stig_aide_db_file | dirname }}"
+    pattern: "{{ rhel9stig_aide_db_file | basename }}"
+    age: "{{ rhel9stig_aide_db_file_age }}"
+  register: discovered_aide_db_age
+
+- name: "AIDE - Create DB if absent, forced or older than {{ rhel9stig_aide_db_file_age }}"
+  when: not discovered_aide_db_file.stat.exists or
+        (discovered_aide_db_age.files | default([]) | length > 0) or
+        rhel9stig_aide_db_recreate
+  ansible.builtin.command: /usr/sbin/aide --init
+  changed_when: true
+  register: discovered_new_aide_db_created
+
+- name: AIDE - Rename DB file if DB created
+  when: discovered_new_aide_db_created is changed  # noqa: no-handler - promote before the following comparison
+  ansible.builtin.command:
+    argv:
+      - mv
+      - -f
+      - "{{ rhel9stig_aide_db_new_file }}"
+      - "{{ rhel9stig_aide_db_file }}"
+  changed_when: true
+
+- name: AIDE - If DB exists run check comparison
+  when:
+    - discovered_aide_db_file.stat.exists
+    - discovered_new_aide_db_created is not changed
+  ansible.builtin.command: /usr/sbin/aide --check
+  changed_when: false
+  failed_when: discovered_aidedb_check.rc | default(0) not in [0, 1, 4, 5, 7]
+  register: discovered_aidedb_check
+
+- name: AIDE - Warning if checks fail
+  when: discovered_aidedb_check.rc | default(0) != 0
+  ansible.builtin.import_tasks:
+    file: warning_facts.yml
+  vars:
+    warn_control_id: "MEDIUM | RHEL-09-651010-Aide-Check"

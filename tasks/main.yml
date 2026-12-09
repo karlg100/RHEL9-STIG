@@ -128,6 +128,28 @@
   tags: always
   ansible.builtin.meta: flush_handlers
 
+# Build the integrity baseline only after remediation handlers have completed.
+- name: Maintain the AIDE database after remediation
+  when:
+    - rhel9stig_cat2
+    - rhel_09_651010
+    - rhel9stig_use_aide
+  tags:
+    - RHEL-09-651010
+    - CAT2
+    - medium
+    - CCI-001744
+    - CCI-002696
+    - SRG-OS-000363-GPOS-00150
+    - SRG-OS-000445-GPOS-00199
+    - SV-258134r1155620_rule
+    - V-258134
+    - NIST800-53R4_CM-3
+    - NIST800-53R4_SI-6
+    - aide
+  ansible.builtin.import_tasks:
+    file: aide.yml
+
 - name: Reboot system if changes require it and not skipped
   when: change_requires_reboot
   block:

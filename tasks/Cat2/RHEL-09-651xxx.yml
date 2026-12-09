@@ -23,11 +23,6 @@
         state: present
       register: discovered_aide_install_result
 
-    - name: "MEDIUM | RHEL-09-651010 | PATCH | RHEL 9 must have the AIDE package installed. | Check DB"
-      ansible.builtin.command: echo "Set Aide DB setup for handler"
-      changed_when: true
-      notify: Build_aide_db
-
     - name: "MEDIUM | RHEL-09-651010 | AUDIT | RHEL 9 must have the AIDE package installed. | Refresh package facts after install"
       when: discovered_aide_install_result is changed  # noqa: no-handler
       ansible.builtin.package_facts:
