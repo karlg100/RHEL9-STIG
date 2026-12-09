@@ -263,6 +263,34 @@
     state: started
   listen: Restart_auditd
 
+# augenrules can recreate audit.rules with group-read access during either a
+# reload or a service restart. Apply the selected control after both paths.
+- name: Check generated audit rules permissions
+  when:
+    - rhel9stig_cat2
+    - rhel_09_653110
+    - rhel9stig_auditd_required
+  ansible.builtin.stat:
+    path: /etc/audit/audit.rules
+  register: discovered_generated_audit_rules
+  listen:
+    - auditd_checks
+    - Restart_auditd
+
+- name: Restrict generated audit rules permissions
+  when:
+    - rhel9stig_cat2
+    - rhel_09_653110
+    - rhel9stig_auditd_required
+    - discovered_generated_audit_rules.stat.exists | default(false)
+  ansible.builtin.file:
+    path: /etc/audit/audit.rules
+    state: file
+    mode: 'u-x,g-rwx,o-rwx'
+  listen:
+    - auditd_checks
+    - Restart_auditd
+
 - name: Change_requires_reboot
   ansible.builtin.set_fact:
     change_requires_reboot: true

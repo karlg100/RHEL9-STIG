@@ -148,6 +148,37 @@
       vars:
         warn_control_id: "Reboot_required"
 
+# Immutable kernel rules can defer generation until the service starts at boot.
+- name: POST | RHEL-09-653110 | Restrict audit rules generated during reboot
+  when:
+    - rhel9stig_cat2
+    - rhel_09_653110
+    - rhel9stig_auditd_required
+    - change_requires_reboot
+    - not skip_reboot
+  tags:
+    - RHEL-09-653110
+    - CAT2
+    - medium
+    - CCI-000171
+    - SRG-OS-000063-GPOS-00032
+    - SV-258171r1208777_rule
+    - V-258171
+    - NIST800-53R4_AU-12
+    - auditd
+  block:
+    - name: POST | RHEL-09-653110 | Check generated audit rules
+      ansible.builtin.stat:
+        path: /etc/audit/audit.rules
+      register: discovered_reboot_audit_rules
+
+    - name: POST | RHEL-09-653110 | Restrict generated audit rules permissions
+      when: discovered_reboot_audit_rules.stat.exists | default(false)
+      ansible.builtin.file:
+        path: /etc/audit/audit.rules
+        state: file
+        mode: 'u-x,g-rwx,o-rwx'
+
 - name: Run post remediation audit
   when:
     - run_audit
