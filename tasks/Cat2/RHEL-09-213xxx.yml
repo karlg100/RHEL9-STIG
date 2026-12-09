@@ -383,8 +383,12 @@
     group: root
   notify: Reload_sysctl
 
+# noexec is an x86 kernel parameter. ARM64 execute-never protection does not
+# use this parameter or the x86 NX boot message.
 - name: "MEDIUM | RHEL-09-213110 | PATCH | RHEL 9 must implement nonexecutable data to protect its memory from unauthorized code execution."
-  when: rhel_09_213110
+  when:
+    - rhel_09_213110
+    - ansible_facts['architecture'] == 'x86_64'
   tags:
     - RHEL-09-213110
     - CAT2
@@ -393,21 +397,107 @@
     - SV-257817r1069383_rule
     - V-257817
     - NIST800-53R4_SI-16
+  vars:
+    # Keep quoted values together so another parameter's value cannot look like
+    # a standalone noexec argument. grubby wraps each args value in double quotes.
+    # Older x86 kernels recognize an off prefix, not just the exact value off.
+    nx_argument_pattern: '(?:[^\s"]|"[^"]*")+'
+    nx_entry_pattern: '(?ms)^index=([0-9]+)\n(?:(?!^index=).)*?^args="([^\n]*)"$'
+    nx_boot_entries: "{{ discovered_nx_boot_info.stdout | regex_findall(nx_entry_pattern) }}"
+    # Normalize the initial quote as Linux next_arg does, then keep only the
+    # kernel parameters before a standalone --. Later arguments belong to init.
+    nx_argument_separator: "\n"
+    nx_entry_argument_lines: >-
+      {{
+        nx_boot_entries | map('last') | map('regex_findall', nx_argument_pattern)
+        | map('map', 'regex_replace', '^"(.*?)(?:"$|$)', '\1') | map('join', nx_argument_separator) | list
+      }}
+    nx_arguments: >-
+      {{
+        nx_entry_argument_lines | map('regex_replace', '(?s)(?:^|\n)--(?:\n.*)?$', '')
+        | map('split', nx_argument_separator) | flatten | list
+      }}
   block:
-    - name: "MEDIUM | RHEL-09-213110 | AUDIT | RHEL 9 must implement nonexecutable data to protect its memory from unauthorized code execution."
-      ansible.builtin.shell: |
-        set -o pipefail
-        dmesg | grep '[NX|DX]*protection'
-      args:
-        executable: "{{ rhel9stig_shell_executable }}"
+    - name: "MEDIUM | RHEL-09-213110 | AUDIT | Read saved kernel arguments"
+      ansible.builtin.command: grubby --info=ALL
       changed_when: false
-      failed_when: discovered_nxdx.rc not in [ 0, 1 ]
-      register: discovered_nxdx
+      check_mode: false
+      register: discovered_nx_boot_info
 
-    - name: "MEDIUM | RHEL-09-213110 | PATCH | RHEL 9 must implement nonexecutable data to protect its memory from unauthorized code execution."
-      when: "'protection: active' not in discovered_nxdx.stdout"
-      ansible.builtin.command: grubby --update-kernel=ALL --remove-args=noexec
+    - name: "MEDIUM | RHEL-09-213110 | AUDIT | Require complete kernel argument records"
+      ansible.builtin.assert:
+        that:
+          - nx_boot_entries | length > 0
+          - nx_boot_entries | length == (discovered_nx_boot_info.stdout_lines | select('match', '^index=') | list | length)
+          - nx_boot_entries | length == (discovered_nx_boot_info.stdout_lines | select('match', '^args=') | list | length)
+          - nx_boot_entries | map('first') | unique | length == nx_boot_entries | length
+        fail_msg: "Unable to read complete, unique kernel argument records from grubby --info=ALL."
+
+    - name: "MEDIUM | RHEL-09-213110 | AUDIT | Require valid kernel argument quoting"
+      ansible.builtin.assert:
+        that:
+          - item.1 | regex_replace(nx_argument_pattern, '') | trim | length == 0
+        fail_msg: "Unable to parse kernel arguments for boot entry {{ item.0 }}."
+      loop: "{{ nx_boot_entries }}"
+      loop_control:
+        label: "{{ item.0 }}"
+
+    - name: "MEDIUM | RHEL-09-213110 | AUDIT | Require init arguments safe for an all-kernel update"
+      when: nx_arguments | select('match', '^noexec=("?)off') | list | length > 0
+      ansible.builtin.assert:
+        that:
+          - nx_entry_argument_lines | select('search', '(?ms)(?:^|\n)--(?:\n|$).*?^noexec(?:=|$)') | list | length == 0
+        fail_msg: >-
+          A disabling kernel noexec override coexists with a noexec argument
+          passed to init after --. Remove the kernel override manually so an
+          all-kernel grubby update cannot remove unrelated init arguments.
+
+    - name: "MEDIUM | RHEL-09-213110 | PATCH | Report kernel entries requiring NX enablement in check mode"
+      when:
+        - ansible_check_mode
+        - nx_arguments | select('match', '^noexec=("?)off') | list | length > 0
+      ansible.builtin.debug:
+        msg: "Saved kernel arguments contain a disabling noexec override; removal and a reboot will be required."
       changed_when: true
+
+    - name: "MEDIUM | RHEL-09-213110 | PATCH | Remove disabling NX overrides from saved kernel arguments"
+      when:
+        - not ansible_check_mode
+        - nx_arguments | select('match', '^noexec=("?)off') | list | length > 0
+      ansible.builtin.command:
+        argv:
+          - grubby
+          - --update-kernel=ALL
+          - --remove-args=noexec
+      changed_when: true
+      register: discovered_nx_kernel_updates
+      notify: Change_requires_reboot
+
+    - name: "MEDIUM | RHEL-09-213110 | AUDIT | Read kernel arguments after NX repair"
+      when: discovered_nx_kernel_updates is changed  # noqa: no-handler - verify the repair before continuing
+      ansible.builtin.command: grubby --info=ALL
+      changed_when: false
+      register: discovered_nx_boot_info_after
+
+    - name: "MEDIUM | RHEL-09-213110 | AUDIT | Confirm saved kernel arguments no longer disable NX"
+      when: discovered_nx_kernel_updates is changed  # noqa: no-handler - verify the repair before continuing
+      vars:
+        nx_entries_after: "{{ discovered_nx_boot_info_after.stdout | regex_findall(nx_entry_pattern) }}"
+        nx_arguments_after: >-
+          {{
+            nx_entries_after | map('last') | map('regex_findall', nx_argument_pattern)
+            | map('map', 'regex_replace', '^"(.*?)(?:"$|$)', '\1') | map('join', nx_argument_separator)
+            | map('regex_replace', '(?s)(?:^|\n)--(?:\n.*)?$', '') | map('split', nx_argument_separator) | flatten | list
+          }}
+      ansible.builtin.assert:
+        that:
+          - nx_entries_after | length == nx_boot_entries | length
+          - nx_entries_after | map('first') | list == nx_boot_entries | map('first') | list
+          - nx_entries_after | length == (discovered_nx_boot_info_after.stdout_lines | select('match', '^index=') | list | length)
+          - nx_entries_after | length == (discovered_nx_boot_info_after.stdout_lines | select('match', '^args=') | list | length)
+          - nx_entries_after | map('last') | map('regex_replace', nx_argument_pattern, '') | map('trim') | reject('equalto', '') | list | length == 0
+          - nx_arguments_after | select('match', '^noexec=("?)off') | list | length == 0
+        fail_msg: "Kernel arguments could not be verified after removing the disabling noexec override."
 
 - name: "MEDIUM | RHEL-09-213115 | PATCH | The kdump service on RHEL 9 must be disabled."
   when:

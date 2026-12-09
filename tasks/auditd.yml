@@ -7,4 +7,4 @@
     dest: /etc/audit/rules.d/audit.rules
     owner: root
     group: root
-    mode: 'u-x,g-wx,o-rwx'
+    mode: "{{ (rhel9stig_cat2 and rhel_09_653110) | ternary('u-x,g-rwx,o-rwx', 'u-x,g-wx,o-rwx') }}"
