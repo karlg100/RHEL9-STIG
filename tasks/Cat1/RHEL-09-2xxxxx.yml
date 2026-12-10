@@ -400,28 +400,36 @@
     - files
   block:
     - name: HIGH | RHEL-09-252070 | AUDIT | There must be no shosts.equiv files on RHEL 9. | find files
-      ansible.builtin.find:
-        path: /
-        pattern: shosts.equiv
       register: discovered_shosts_equiv
-
+      ansible.builtin.command:
+        argv:
+          - find
+          - '{{ item }}'
+          - -xdev
+          - -type
+          - f
+          - -name
+          - shosts.equiv
+          - -print
+      loop: '{{ ([''/''] + (ansible_facts.mounts | default([]) | rejectattr(''fstype'', ''in'', [''nfs'', ''nfs4'', ''cifs'', ''smbfs'', ''proc'',
+        ''sysfs'', ''devtmpfs'', ''tmpfs'', ''devpts'', ''cgroup'', ''cgroup2'']) | map(attribute=''mount'') | list)) | unique }}'
+      changed_when: false
+      check_mode: false
     - name: HIGH | RHEL-09-252070 | PATCH | There must be no shosts.equiv files on RHEL 9. | Remove files
       when:
-        - discovered_shosts_equiv.files | length > 0
         - rhel9stig_disruption_high
       ansible.builtin.file:
-        path: "{{ item }}"
+        path: '{{ item }}'
         state: absent
-      loop: "{{ discovered_shosts_equiv.files }}"
-
+      loop: '{{ discovered_shosts_equiv.results | map(attribute=''stdout_lines'') | flatten | unique }}'
     - name: HIGH | RHEL-09-252070 | WARN | There must be no shosts.equiv files on RHEL 9. | Warn if not removing files found
       when:
-        - discovered_shosts_equiv.files | length > 0
+        - discovered_shosts_equiv.results | map(attribute='stdout_lines') | flatten | length > 0
         - not rhel9stig_disruption_high
       ansible.builtin.import_tasks:
         file: warning_facts.yml
       vars:
-        warn_control_id: "HIGH | RHEL-09-252070"
+        warn_control_id: HIGH | RHEL-09-252070
 
 - name: HIGH | RHEL-09-252075 | PATCH | There must be no .shosts files on RHEL 9.
   when: rhel_09_252075
@@ -436,29 +444,36 @@
     - files
   block:
     - name: HIGH | RHEL-09-252075 | AUDIT | There must be no .shosts files on RHEL 9. | find files
-      ansible.builtin.find:
-        path: /
-        hidden: true
-        pattern: .shosts
       register: discovered_dot_shosts
-
+      ansible.builtin.command:
+        argv:
+          - find
+          - '{{ item }}'
+          - -xdev
+          - -type
+          - f
+          - -name
+          - .shosts
+          - -print
+      loop: '{{ ([''/''] + (ansible_facts.mounts | default([]) | rejectattr(''fstype'', ''in'', [''nfs'', ''nfs4'', ''cifs'', ''smbfs'', ''proc'',
+        ''sysfs'', ''devtmpfs'', ''tmpfs'', ''devpts'', ''cgroup'', ''cgroup2'']) | map(attribute=''mount'') | list)) | unique }}'
+      changed_when: false
+      check_mode: false
     - name: HIGH | RHEL-09-252075 | PATCH | There must be no .shosts files on RHEL 9. | Remove files
       when:
-        - discovered_dot_shosts is defined
         - rhel9stig_disruption_high
       ansible.builtin.file:
-        path: "{{ item }}"
+        path: '{{ item }}'
         state: absent
-      loop: "{{ discovered_dot_shosts.files }}"
-
+      loop: '{{ discovered_dot_shosts.results | map(attribute=''stdout_lines'') | flatten | unique }}'
     - name: HIGH | RHEL-09-252075 | WARN | There must be no .shosts files on RHEL 9. | Warn if not removing files found
       when:
-        - discovered_dot_shosts is defined
+        - discovered_dot_shosts.results | map(attribute='stdout_lines') | flatten | length > 0
         - not rhel9stig_disruption_high
       ansible.builtin.import_tasks:
         file: warning_facts.yml
       vars:
-        warn_control_id: "HIGH | RHEL-09-252075"
+        warn_control_id: HIGH | RHEL-09-252075
 
 - name: HIGH | RHEL-09-255040 | PATCH | RHEL 9 SSHD must not allow blank passwords.
   when:
