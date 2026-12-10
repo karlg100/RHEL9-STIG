@@ -915,7 +915,7 @@
     enabled: true
     state: started
 
-- name: "MEDIUM | RHEL-09-611190 | AUDIT | RHEL 9, for PKI-based authentication, must enforce authorized access to the corresponding private key."
+- name: MEDIUM | RHEL-09-611190 | AUDIT | RHEL 9, for PKI-based authentication, must enforce authorized access to the corresponding private key.
   when: rhel_09_611190
   tags:
     - RHEL-09-611190
@@ -926,33 +926,45 @@
     - V-258127
     - NIST800-53R4_IA-2
   block:
-    - name: MEDIUM | RHEL-09-611190 | AUDIT | RHEL 9, for PKI-based authentication, must enforce authorized access to the corresponding private key.
+    - name: MEDIUM | RHEL-09-611190 | AUDIT | RHEL 9, for PKI-based authentication, must enforce authorized access to the corresponding private
+        key.
       ansible.builtin.find:
-        paths: /home/*/.ssh
-        patterns: .*(!?\..*)
+        paths: '{{ prelim_interactive_users_home.stdout_lines | map(''regex_replace'', ''$'', ''/.ssh'') | list }}'
+        hidden: true
+        file_type: file
+        contains: '-----BEGIN .*PRIVATE KEY-----'
       register: discovered_private_ssh_keys_auth
-
-    - name: MEDIUM | RHEL-09-611190 | AUDIT | RHEL 9, for PKI-based authentication, must enforce authorized access to the corresponding private key.
-      ansible.builtin.command: ssh-keygen -y -P "" -f {{ item.path }}
+    - name: MEDIUM | RHEL-09-611190 | AUDIT | RHEL 9, for PKI-based authentication, must enforce authorized access to the corresponding private
+        key.
+      ansible.builtin.command:
+        argv:
+          - ssh-keygen
+          - -y
+          - -P
+          - ''
+          - -f
+          - '{{ item.path }}'
       changed_when: false
       failed_when: false
-      loop: "{{ discovered_private_ssh_keys_auth.files }}"
+      loop: '{{ discovered_private_ssh_keys_auth.files }}'
       register: discovered_ssh_private_passwd_check
-
-    - name: MEDIUM | RHEL-09-611190 | AUDIT | RHEL 9, for PKI-based authentication, must enforce authorized access to the corresponding private key.
+    - name: MEDIUM | RHEL-09-611190 | AUDIT | RHEL 9, for PKI-based authentication, must enforce authorized access to the corresponding private
+        key.
       when:
-        - discovered_ssh_private_passwd_check.stdout is defined
-        - "'ssh' in discovered_ssh_private_passwd_check.stdout"
+        - discovered_ssh_private_passwd_check.results | default([]) | selectattr('rc', 'defined') | selectattr('rc', 'equalto', 0) | list | length
+          > 0
       block:
-        - name: MEDIUM | RHEL-09-611190 | AUDIT | RHEL 9, for PKI-based authentication, must enforce authorized access to the corresponding private key.
+        - name: MEDIUM | RHEL-09-611190 | AUDIT | RHEL 9, for PKI-based authentication, must enforce authorized access to the corresponding private
+            key.
           ansible.builtin.debug:
-            msg: "WARNING!! Private key found without a password"
-
-        - name: MEDIUM | RHEL-09-611190 | AUDIT | RHEL 9, for PKI-based authentication, must enforce authorized access to the corresponding private key.
+            msg: 'WARNING!! Private keys found without a password: {{ discovered_ssh_private_passwd_check.results | selectattr(''rc'', ''defined'')
+              | selectattr(''rc'', ''equalto'', 0) | map(attribute=''item.path'') | list }}'
+        - name: MEDIUM | RHEL-09-611190 | AUDIT | RHEL 9, for PKI-based authentication, must enforce authorized access to the corresponding private
+            key.
           ansible.builtin.import_tasks:
             file: warning_facts.yml
           vars:
-            warn_control_id: "MEDIUM | RHEL-09-611190"
+            warn_control_id: MEDIUM | RHEL-09-611190
 
 - name: "MEDIUM | RHEL-09-611195 | PATCH | RHEL 9 must require authentication to access emergency mode."
   when: rhel_09_611195
