@@ -126,6 +126,11 @@
   ansible.builtin.command: dconf update
   changed_when: true
 
+- name: Restart_chronyd
+  ansible.builtin.systemd:
+    name: chronyd
+    state: restarted
+
 - name: Restart_rsyslog
   ansible.builtin.systemd:
     name: rsyslog.service
