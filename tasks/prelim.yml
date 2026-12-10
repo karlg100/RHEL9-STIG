@@ -111,7 +111,7 @@
     - users
   ansible.builtin.shell: |
     set -o pipefail
-    cat /etc/passwd | awk -F: '($3 == 0 && $1 != "root") {i++;print $1 } END {exit i}'
+    awk -F: '($3 == 0 && $1 != "root") {print $1}' /etc/passwd
   args:
     executable: "{{ rhel9stig_shell_executable }}"
   changed_when: false
