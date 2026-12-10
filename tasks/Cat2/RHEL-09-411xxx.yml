@@ -570,7 +570,7 @@
     - name: "MEDIUM | RHEL-09-411110 | AUDIT | RHEL 9 groups must have unique Group ID (GID)."
       ansible.builtin.shell: |
         set -o pipefail
-        getent passwd | cut -d: -f1 | sort -n | uniq -d
+        getent group | cut -d: -f3 | sort -n | uniq -d
       args:
         executable: "{{ rhel9stig_shell_executable }}"
       changed_when: false
@@ -581,7 +581,7 @@
     - name: "MEDIUM | RHEL-09-411110 | WARN | RHEL 9 groups must have unique Group ID (GID). | Warning"
       when: discovered_dup_group_check.stdout | length > 0
       ansible.builtin.debug:
-        msg: "Warning!! The following group names are duplicates: {{ discovered_dup_group_check.stdout_lines }}"
+        msg: "Warning!! The following group IDs are duplicates: {{ discovered_dup_group_check.stdout_lines }}"
 
     - name: "MEDIUM | RHEL-09-411110 | WARN | RHEL 9 groups must have unique Group ID (GID). | Warning count"
       when: discovered_dup_group_check.stdout | length > 0
