@@ -1,0 +1,25 @@
+---
+# Read persistent options for each control so earlier controls are never overwritten.
+- name: Read current persistent /dev/shm options
+  ansible.builtin.command:
+    argv:
+      - findmnt
+      - --fstab
+      - --noheadings
+      - --output
+      - OPTIONS
+      - --mountpoint
+      - /dev/shm
+  register: discovered_shm_persistent_options
+  changed_when: false
+  failed_when: discovered_shm_persistent_options.rc not in [0, 1]
+  check_mode: false
+
+- name: Add the selected /dev/shm mount option
+  ansible.posix.mount:
+    path: /dev/shm
+    src: "{{ item.device }}"
+    fstype: "{{ item.fstype }}"
+    opts: "{{ ((discovered_shm_persistent_options.stdout | trim | default(item.options, true)).split(',') | reject('equalto', {'nodev': 'dev', 'noexec': 'exec', 'nosuid': 'suid'}[rhel9stig_shm_option]) | list + [rhel9stig_shm_option]) | unique | join(',') }}"
+    state: present
+  notify: "{{ rhel9stig_shm_notifications }}"

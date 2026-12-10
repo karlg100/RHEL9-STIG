@@ -383,12 +383,11 @@
   loop_control:
     label: "{{ item.device }}"
 
-- name: "MEDIUM | RHEL-09-231110 | PATCH | RHEL 9 must mount /dev/shm with the nodev option."
+- name: MEDIUM | RHEL-09-231110 | PATCH | RHEL 9 must mount /dev/shm with the nodev option.
   when:
     - rhel_09_231110
     - item.mount == '/dev/shm'
-    - "'nodev' not in item.options"
-  notify: Change_requires_reboot
+    - '''nodev'' not in item.options'
   tags:
     - RHEL-09-231110
     - CAT2
@@ -397,22 +396,29 @@
     - SV-257863r1155633_rule
     - V-257863
     - NIST800-53R4_CM-7
-  ansible.posix.mount:
-    path: /dev/shm
-    src: "{{ item.device }}"
-    fstype: "{{ item.fstype }}"
-    opts: "{{ item.options }},nodev"
-    state: present
-  loop: "{{ ansible_facts['mounts'] }}"
+  loop: '{{ ansible_facts[''mounts''] }}'
   loop_control:
-    label: "{{ item.device }}"
+    label: '{{ item.device }}'
+  ansible.builtin.include_tasks:
+    file: ../dev_shm_mount_option.yml
+    apply:
+      tags:
+        - RHEL-09-231110
+        - CAT2
+        - CCI-001764
+        - SRG-OS-000368-GPOS-00154
+        - SV-257863r1155633_rule
+        - V-257863
+        - NIST800-53R4_CM-7
+  vars:
+    rhel9stig_shm_option: nodev
+    rhel9stig_shm_notifications: Change_requires_reboot
 
-- name: "MEDIUM | RHEL-09-231115 | PATCH | RHEL 9 must mount /dev/shm with the noexec option."
+- name: MEDIUM | RHEL-09-231115 | PATCH | RHEL 9 must mount /dev/shm with the noexec option.
   when:
     - rhel_09_231115
     - item.mount == '/dev/shm'
-    - "'noexec' not in item.options"
-  notify: Change_requires_reboot
+    - '''noexec'' not in item.options'
   tags:
     - RHEL-09-231115
     - CAT2
@@ -421,22 +427,29 @@
     - SV-257864r1155639_rule
     - V-257864
     - NIST800-53R4_CM-7
-  ansible.posix.mount:
-    path: /dev/shm
-    src: "{{ item.device }}"
-    fstype: "{{ item.fstype }}"
-    opts: "{{ item.options }},noexec"
-    state: present
-  loop: "{{ ansible_facts['mounts'] }}"
+  loop: '{{ ansible_facts[''mounts''] }}'
   loop_control:
-    label: "{{ item.device }}"
+    label: '{{ item.device }}'
+  ansible.builtin.include_tasks:
+    file: ../dev_shm_mount_option.yml
+    apply:
+      tags:
+        - RHEL-09-231115
+        - CAT2
+        - CCI-001764
+        - SRG-OS-000368-GPOS-00154
+        - SV-257864r1155639_rule
+        - V-257864
+        - NIST800-53R4_CM-7
+  vars:
+    rhel9stig_shm_option: noexec
+    rhel9stig_shm_notifications: Change_requires_reboot
 
-- name: "MEDIUM | RHEL-09-231120 | PATCH | RHEL 9 must mount /dev/shm with the nosuid option."
+- name: MEDIUM | RHEL-09-231120 | PATCH | RHEL 9 must mount /dev/shm with the nosuid option.
   when:
     - rhel_09_231120
     - item.mount == '/dev/shm'
-    - "'nosuid' not in item.options"
-  notify: Change_requires_reboot
+    - '''nosuid'' not in item.options'
   tags:
     - RHEL-09-231120
     - CAT2
@@ -445,17 +458,25 @@
     - SV-257865r1184297_rule
     - V-257865
     - NIST800-53R4_CM-7
-  ansible.posix.mount:
-    path: /dev/shm
-    src: "{{ item.device }}"
-    fstype: "{{ item.fstype }}"
-    opts: "{{ item.options }},nosuid"
-    state: present
-  loop: "{{ ansible_facts['mounts'] }}"
+  loop: '{{ ansible_facts[''mounts''] }}'
   loop_control:
-    label: "{{ item.device }}"
+    label: '{{ item.device }}'
+  ansible.builtin.include_tasks:
+    file: ../dev_shm_mount_option.yml
+    apply:
+      tags:
+        - RHEL-09-231120
+        - CAT2
+        - CCI-001764
+        - SRG-OS-000368-GPOS-00154
+        - SV-257865r1184297_rule
+        - V-257865
+        - NIST800-53R4_CM-7
+  vars:
+    rhel9stig_shm_option: nosuid
+    rhel9stig_shm_notifications: Change_requires_reboot
 
-- name: "MEDIUM | RHEL-09-231110 | WARN | RHEL 9 must mount /dev/shm with the nodev option. | No /dev/shm mount"
+- name: MEDIUM | RHEL-09-231110 | WARN | RHEL 9 must mount /dev/shm with the nodev option. | No /dev/shm mount
   when:
     - rhel_09_231110 or rhel_09_231115 or rhel_09_231120
     - ansible_facts['mounts'] | selectattr('mount', 'equalto', '/dev/shm') | list | length == 0
@@ -465,13 +486,12 @@
     - RHEL-09-231120
     - CAT2
   vars:
-    warn_control_id: "MEDIUM | RHEL-09-231110-231120"
+    warn_control_id: MEDIUM | RHEL-09-231110-231120
   block:
-    - name: "MEDIUM | RHEL-09-231110 | WARN | RHEL 9 must mount /dev/shm with the nodev option. | Warning"
+    - name: MEDIUM | RHEL-09-231110 | WARN | RHEL 9 must mount /dev/shm with the nodev option. | Warning
       ansible.builtin.debug:
-        msg: "Warning!! You have no /dev/shm mount - the /dev/shm mount option controls cannot be applied"
-
-    - name: "MEDIUM | RHEL-09-231110 | WARN | RHEL 9 must mount /dev/shm with the nodev option. | Warning count"
+        msg: Warning!! You have no /dev/shm mount - the /dev/shm mount option controls cannot be applied
+    - name: MEDIUM | RHEL-09-231110 | WARN | RHEL 9 must mount /dev/shm with the nodev option. | Warning count
       ansible.builtin.import_tasks:
         file: warning_facts.yml
 
