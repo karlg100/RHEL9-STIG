@@ -1061,19 +1061,18 @@
         label: "{{ item.mount }}"
 
     - name: "MEDIUM | RHEL-09-232250 | AUDIT | All RHEL 9 local files and directories must have a valid group owner."
-      when:
-        - discovered_ungrouped_files_dirs_audit.results | length > 0
-        - discovered_ungrouped_files_dirs_audit is defined
       ansible.builtin.set_fact:
-        rhel9stig_ungrouped_files_results: "{{ discovered_ungrouped_files_dirs_audit.results.0['stdout_lines'] }}"
+        rhel9stig_ungrouped_files_results: >-
+          {{ discovered_ungrouped_files_dirs_audit.results | default([])
+          | selectattr('stdout_lines', 'defined') | map(attribute='stdout_lines') | flatten | unique | list }}
 
     - name: "MEDIUM | RHEL-09-232250 | WARN | All RHEL 9 local files and directories must have a valid group owner."
-      when: rhel9stig_ungrouped_files_results | length > 1
+      when: rhel9stig_ungrouped_files_results | length > 0
       ansible.builtin.debug:
         msg: "Warning!! Missing group on items in {{ rhel9stig_ungrouped_files_results }}"
 
     - name: "MEDIUM | RHEL-09-232250 | WARN | All RHEL 9 local files and directories must have a valid group owner."
-      when: rhel9stig_ungrouped_files_results | length > 1
+      when: rhel9stig_ungrouped_files_results | length > 0
       ansible.builtin.import_tasks:
         file: warning_facts.yml
       vars:
@@ -1104,19 +1103,18 @@
         label: "{{ item.mount }}"
 
     - name: "MEDIUM | RHEL-09-232255 | AUDIT | All RHEL 9 local files and directories must have a valid owner."
-      when:
-        - discovered_unowned_files_dirs_audit.results | length > 0
-        - discovered_unowned_files_dirs_audit is defined
       ansible.builtin.set_fact:
-        rhel9stig_unowned_files_results: "{{ discovered_unowned_files_dirs_audit.results.0['stdout_lines'] }}"
+        rhel9stig_unowned_files_results: >-
+          {{ discovered_unowned_files_dirs_audit.results | default([])
+          | selectattr('stdout_lines', 'defined') | map(attribute='stdout_lines') | flatten | unique | list }}
 
     - name: "MEDIUM | RHEL-09-232255 | WARN | All RHEL 9 local files and directories must have a valid owner."
-      when: rhel9stig_unowned_files_results | length > 1
+      when: rhel9stig_unowned_files_results | length > 0
       ansible.builtin.debug:
         msg: "Warning!! Missing owner on items in {{ rhel9stig_unowned_files_results }}"
 
     - name: "MEDIUM | RHEL-09-232255 | WARN | All RHEL 9 local files and directories must have a valid owner."
-      when: rhel9stig_unowned_files_results | length > 1
+      when: rhel9stig_unowned_files_results | length > 0
       ansible.builtin.import_tasks:
         file: warning_facts.yml
       vars:
