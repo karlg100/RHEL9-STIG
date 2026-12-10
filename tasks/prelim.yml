@@ -95,11 +95,10 @@
   tags: passwords
   ansible.builtin.shell: |
     set -o pipefail
-    cat /etc/shadow | awk -F: '($2 == "" ) {j++;print $1; } END {exit j}'
+    awk -F: '($2 == "") {print $1}' /etc/shadow
   args:
     executable: "{{ rhel9stig_shell_executable }}"
   changed_when: false
-  failed_when: prelim_empty_password_accounts.rc not in [ 0, 1 ]
   check_mode: false
   no_log: true
   register: prelim_empty_password_accounts
