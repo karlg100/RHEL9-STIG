@@ -833,11 +833,11 @@
     line: pam_cert_auth = True
     backrefs: true
 
-- name: "MEDIUM | RHEL-09-611170 | PATCH | RHEL 9 must implement certificate status checking for multifactor authentication."
+- name: MEDIUM | RHEL-09-611170 | PATCH | RHEL 9 must implement certificate status checking for multifactor authentication.
   when:
     - rhel_09_611170
     - rhel9stig_disruption_high
-    - "'sssd' in ansible_facts.packages"
+    - '''sssd'' in ansible_facts.packages'
   tags:
     - RHEL-09-611170
     - CAT2
@@ -850,36 +850,35 @@
     - NIST800-53R4_IA-2
   notify: Restart_sssd
   block:
-    - name: "MEDIUM | RHEL-09-611170 | AUDIT | RHEL 9 must implement certificate status checking for multifactor authentication. | Capture existence"
-      ansible.builtin.shell: |
-        set -o pipefail
-        grep certificate_verification /etc/sssd/sssd.conf /etc/sssd/conf.d/*.conf | grep -v "^#"
-      args:
-        executable: "{{ rhel9stig_shell_executable }}"
-      changed_when: false
-      failed_when: discovered_sssd_cert_verification_files.rc not in [ 0, 1, 2 ]  # rc=2 when /etc/sssd/conf.d is empty (glob unmatched) - now surfaced by set -o pipefail
-      register: discovered_sssd_cert_verification_files
+    - name: MEDIUM | RHEL-09-611170 | AUDIT | RHEL 9 must implement certificate status checking for multifactor authentication. | Capture existence
+      ansible.builtin.shell: 'set -o pipefail
 
-    - name: "MEDIUM | RHEL-09-611170 | PATCH | RHEL 9 must implement certificate status checking for multifactor authentication. | Add if missing"
-      when: discovered_sssd_cert_verification_files.stdout | length == 0
+        grep certificate_verification /etc/sssd/sssd.conf /etc/sssd/conf.d/*.conf | grep -v "^#"
+
+        '
+      args:
+        executable: '{{ rhel9stig_shell_executable }}'
+      changed_when: false
+      failed_when: discovered_sssd_cert_verification_files.rc not in [ 0, 1, 2 ]
+      register: discovered_sssd_cert_verification_files
+    - name: MEDIUM | RHEL-09-611170 | PATCH | RHEL 9 must implement certificate status checking for multifactor authentication. | Add if missing
+      when:
+        - item.split(':')[0] != '/etc/sssd/conf.d/certificate_verification.conf'
+      loop: '{{ discovered_sssd_cert_verification_files.stdout_lines | unique }}'
+      ansible.builtin.replace:
+        path: '{{ item.split('':'')[0] }}'
+        regexp: (?m)^([ \t]*certificate_verification[ \t]*=.*)$
+        replace: '#\1'
+    - name: MEDIUM | RHEL-09-611170 | PATCH | RHEL 9 must implement certificate status checking for multifactor authentication. | Add if missing
       community.general.ini_file:
         path: /etc/sssd/conf.d/certificate_verification.conf
-        section: 'sssd'
-        value: 'ocsp_dgst=sha512'
+        section: sssd
+        value: ocsp_dgst=sha512
         option: certificate_verification
         group: root
         owner: root
-        mode: 'u-x,go-rwx'
+        mode: u-x,go-rwx
         create: true
-
-    - name: "MEDIUM | RHEL-09-611170 | PATCH | RHEL 9 must implement certificate status checking for multifactor authentication. | Add if missing"
-      when: discovered_sssd_cert_verification_files.stdout | length > 0
-      ansible.builtin.lineinfile:
-        path: "{{ item.split(':').0 }}"
-        regexp: ^((#|)certificate_verification =.*)
-        line: '#\1'
-        backrefs: true
-      loop: "{{ discovered_sssd_cert_verification_files.stdout_lines }}"
 
 - name: "MEDIUM | RHEL-09-611175 | PATCH | RHEL 9 must have the pcsc-lite package installed."
   when:
