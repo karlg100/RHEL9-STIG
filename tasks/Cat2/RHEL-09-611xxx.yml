@@ -716,9 +716,8 @@
     - NIST800-53R4_IA-11
   ansible.builtin.lineinfile:
     path: /etc/pam.d/sudo
-    regexp: ^(.*)pam_succeed_if(.)
-    line: '\1\2'
-    backrefs: true
+    regexp: ^[ \t]*-?(?:auth|account|password|session)[ \t]+.*\bpam_succeed_if\.so\b
+    state: absent
 
 - name: "MEDIUM | RHEL-09-611155 | PATCH | RHEL 9 must not have accounts configured with blank or null passwords."
   when:
