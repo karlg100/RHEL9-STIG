@@ -527,6 +527,7 @@
         - "(rhel9stig_dod_ciphers | join (',')) not in discovered_openssh_ciphers.stdout"
       ansible.builtin.debug:
         msg: "Crypto policies being reinstalled as handler"
+      changed_when: true
       notify: Reinstall_crypto_policies
 
     - name: "HIGH | RHEL-09-255064 | WARN | The RHEL 9 SSH client must be configured to use only DOD-approved encryption ciphers employing FIPS 140-3 validated cryptographic hash algorithms to protect the confidentiality of SSH client connections."
@@ -569,6 +570,7 @@
         - "(rhel9stig_dod_ciphers | join (',')) not in discovered_openssh_server_ciphers.stdout"
       ansible.builtin.debug:
         msg: "Crypto policies being reinstalled as handler"
+      changed_when: true
       notify: Reinstall_crypto_policies
 
     - name: "HIGH | RHEL-09-255065 | WARN | The RHEL 9 SSH server must be configured to use only DOD-approved encryption ciphers employing FIPS 140-3 validated cryptographic hash algorithms to protect the confidentiality of SSH server connections."
@@ -611,6 +613,7 @@
         - "(rhel9stig_dod_macs | join (',')) not in discovered_openssh_macs.stdout"
       ansible.builtin.debug:
         msg: "Crypto policies being reinstalled as handler"
+      changed_when: true
       notify: Reinstall_crypto_policies
 
     - name: "HIGH | RHEL-09-255070 | WARN | The RHEL 9 SSH client must be configured to use only DOD-approved Message Authentication Codes (MACs) employing FIPS 140-3 validated cryptographic hash algorithms to protect the confidentiality of SSH client connections."
@@ -653,6 +656,7 @@
         - "(rhel9stig_dod_macs | join (',')) not in discovered_openssh_server_macs.stdout"
       ansible.builtin.debug:
         msg: "Crypto policies being reinstalled as handler"
+      changed_when: true
       notify: Reinstall_crypto_policies
 
     - name: "HIGH | RHEL-09-255075 | WARN | The RHEL 9 SSH server must be configured to use only Message Authentication Codes (MACs) employing FIPS 140-3 validated cryptographic hash algorithms to protect the confidentiality of SSH server connections."
