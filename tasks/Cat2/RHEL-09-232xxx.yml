@@ -46,7 +46,7 @@
     - name: "MEDIUM | RHEL-09-232015 | AUDIT | RHEL 9 library directories must have mode 755 or less permissive."
       ansible.builtin.shell: |
         set -o pipefail
-        find -L /lib /lib64 /usr/lib /usr/lib64 -perm /022 -type d -exec ls -l {} \; | awk '{ print $NF}'
+        find -L /lib /lib64 /usr/lib /usr/lib64 -perm /022 -type d -print
       args:
         executable: "{{ rhel9stig_shell_executable }}"
       changed_when: false
@@ -57,6 +57,7 @@
       when: discovered_library_directory_perms.stdout | length > 0
       ansible.builtin.file:
         path: "{{ item }}"
+        mode: 'go-w'
       loop: "{{ discovered_library_directory_perms.stdout_lines }}"
 
 - name: "MEDIUM | RHEL-09-232020 | PATCH | RHEL 9 library files must have mode 755 or less permissive."
