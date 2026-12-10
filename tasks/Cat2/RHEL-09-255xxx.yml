@@ -84,17 +84,16 @@
     - name: "MEDIUM | RHEL-09-255025 | PATCH | RHEL 9 must display the Standard Mandatory DOD Notice and Consent Banner before granting local or remote access to the system via a SSH logon. | Remove"
       when: "item.path != rhel9stig_sshd_config_file"
       ansible.builtin.replace:
-        path: "{{ item }}"
-        regexp: (?i)(^banner.*)
+        path: "{{ item.path }}"
+        regexp: (?i)(^[ \t]*banner.*)
         replace: '#\1'
-      failed_when: discovered_banner_exists.rc != 257
       register: discovered_banner_exists
       loop: "{{ prelim_sshd_config_files.files }}"
 
     - name: "MEDIUM | RHEL-09-255025 | PATCH | RHEL 9 must display the Standard Mandatory DOD Notice and Consent Banner before granting local or remote access to the system via a SSH logon. | Remove"
       ansible.builtin.lineinfile:
         path: "{{ rhel9stig_sshd_config_file }}"
-        regexp: (?i)^(#|)\s*banner .*
+        regexp: (?i)^[ \t]*(#|)\s*banner .*
         line: "Banner {{ rhel9stig_sshd_config_banner_file }}"
         validate: sshd -t -f %s
 
@@ -116,17 +115,16 @@
     - name: "MEDIUM | RHEL-09-255030 | PATCH | RHEL 9 must log SSH connection attempts and failures to the server. | Remove"
       when: "item.path != rhel9stig_sshd_config_file"
       ansible.builtin.replace:
-        path: "{{ item }}"
-        regexp: (?i)(^LogLevel.*)
+        path: "{{ item.path }}"
+        regexp: (?i)(^[ \t]*LogLevel.*)
         replace: '#\1'
-      failed_when: discovered_loglevel_exists.rc != 257
       register: discovered_loglevel_exists
       loop: "{{ prelim_sshd_config_files.files }}"
 
     - name: "MEDIUM | RHEL-09-255030 | PATCH | RHEL 9 must log SSH connection attempts and failures to the server. | Exists"
       ansible.builtin.lineinfile:
         path: "{{ rhel9stig_sshd_config_file }}"
-        regexp: (?i)^(#|)\s*LogLevel.*
+        regexp: (?i)^[ \t]*(#|)\s*LogLevel.*
         line: "LogLevel {{ rhel9stig_sshd_config_loglevel }}"
         validate: sshd -t -f %s
 
@@ -154,17 +152,16 @@
     - name: "MEDIUM | RHEL-09-255035 | PATCH | RHEL 9 SSHD must accept public key authentication. | Remove"
       when: "item.path != rhel9stig_sshd_config_file"
       ansible.builtin.replace:
-        path: "{{ item }}"
-        regexp: (?i)(^PubkeyAuthentication.*)
+        path: "{{ item.path }}"
+        regexp: (?i)(^[ \t]*PubkeyAuthentication.*)
         replace: '#\1'
-      failed_when: discovered_pubkey_exists.rc != 257
       register: discovered_pubkey_exists
       loop: "{{ prelim_sshd_config_files.files }}"
 
     - name: "MEDIUM | RHEL-09-255035 | PATCH | RHEL 9 SSHD must accept public key authentication. | Exists"
       ansible.builtin.lineinfile:
         path: "{{ rhel9stig_sshd_config_file }}"
-        regexp: (?i)^(#|)\s*PubkeyAuthentication\s*(yes|no|true|false)
+        regexp: (?i)^[ \t]*(#|)\s*PubkeyAuthentication\s*(yes|no|true|false)
         line: "PubkeyAuthentication {{ rhel9stig_sshd_config_pubkeyauth }}"
         validate: sshd -t -f %s
 
@@ -187,17 +184,16 @@
     - name: "MEDIUM | RHEL-09-255045 | PATCH | RHEL 9 must not permit direct logons to the root account using remote access via SSH. | Remove existing"
       when: "item.path != rhel9stig_sshd_config_file"
       ansible.builtin.replace:
-        path: "{{ item }}"
-        regexp: (?i)(^PermitRootLogin.*)
+        path: "{{ item.path }}"
+        regexp: (?i)(^[ \t]*PermitRootLogin.*)
         replace: '#\1'
-      failed_when: discovered_rootlogin_exists.rc != 257
       register: discovered_rootlogin_exists
       loop: "{{ prelim_sshd_config_files.files }}"
 
     - name: "MEDIUM | RHEL-09-255045 | PATCH | RHEL 9 must not permit direct logons to the root account using remote access via SSH. | Remove existing"
       ansible.builtin.lineinfile:
         path: "{{ rhel9stig_sshd_config_file }}"
-        regexp: (?i)^(#?)\s*PermitRootLogin\b
+        regexp: (?i)^[ \t]*(#?)\s*PermitRootLogin\b
         line: "PermitRootLogin {{ rhel9stig_sshd_config_permitroot }}"
         validate: sshd -t -f %s
 
@@ -219,17 +215,16 @@
     - name: "MEDIUM | RHEL-09-255080 | PATCH | RHEL 9 must not allow a noncertificate trusted host SSH logon to the system. | Remove"
       when: "item.path != rhel9stig_sshd_config_file"
       ansible.builtin.replace:
-        path: "{{ item }}"
-        regexp: (?i)^(HostbasedAuthentication.*)
+        path: "{{ item.path }}"
+        regexp: (?i)^[ \t]*(HostbasedAuthentication.*)
         replace: '#\1'
-      failed_when: discovered_hostbasedauth_exists.rc != 257
       register: discovered_hostbasedauth_exists
       loop: "{{ prelim_sshd_config_files.files }}"
 
     - name: "MEDIUM | RHEL-09-255080 | PATCH | RHEL 9 must not allow a noncertificate trusted host SSH logon to the system. | Exists"
       ansible.builtin.lineinfile:
         path: "{{ rhel9stig_sshd_config_file }}"
-        regexp: (?i)^(#|)\s*HostbasedAuthentication\s*(yes|no|true|false)
+        regexp: (?i)^[ \t]*(#|)\s*HostbasedAuthentication\s*(yes|no|true|false)
         line: "HostbasedAuthentication {{ rhel9stig_sshd_config_hostauth }}"
         create: true
         mode: 'go-rwx'
@@ -253,17 +248,16 @@
     - name: "MEDIUM | RHEL-09-255085 | PATCH | RHEL 9 must not allow users to override SSH environment variables. | Remove"
       when: "item.path != rhel9stig_sshd_config_file"
       ansible.builtin.replace:
-        path: "{{ item }}"
-        regexp: (?i)^(PermitUserEnvironment.*)
+        path: "{{ item.path }}"
+        regexp: (?i)^[ \t]*(PermitUserEnvironment.*)
         replace: '#\1'
-      failed_when: discovered_userenv_exists.rc != 257
       register: discovered_userenv_exists
       loop: "{{ prelim_sshd_config_files.files }}"
 
     - name: "MEDIUM | RHEL-09-255085 | PATCH | RHEL 9 must not allow users to override SSH environment variables. | Exists"
       ansible.builtin.lineinfile:
         path: "{{ rhel9stig_sshd_config_file }}"
-        regexp: (?i)^(#|)\s*PermitUserEnvironment\s*(yes|no)
+        regexp: (?i)^[ \t]*(#|)\s*PermitUserEnvironment\s*(yes|no)
         line: "PermitUserEnvironment {{ rhel9stig_sshd_config_userenv }}"
         create: true
         mode: 'go-rwx'
@@ -292,17 +286,16 @@
     - name: "MEDIUM | RHEL-09-255090 | PATCH | RHEL 9 must force a frequent session key renegotiation for SSH connections to the server. | Remove"
       when: "item.path != rhel9stig_sshd_config_file"
       ansible.builtin.replace:
-        path: "{{ item }}"
-        regexp: (?i)(^RekeyLimit.*)
+        path: "{{ item.path }}"
+        regexp: (?i)(^[ \t]*RekeyLimit.*)
         replace: '#\1'
-      failed_when: discovered_rekey_exists.rc != 257
       register: discovered_rekey_exists
       loop: "{{ prelim_sshd_config_files.files }}"
 
     - name: "MEDIUM | RHEL-09-255090 | PATCH | RHEL 9 must force a frequent session key renegotiation for SSH connections to the server. | Exists"
       ansible.builtin.lineinfile:
         path: "{{ rhel9stig_sshd_config_file }}"
-        regexp: (?i)^(#|)\s*RekeyLimit.*
+        regexp: (?i)^[ \t]*(#|)\s*RekeyLimit.*
         line: "RekeyLimit {{ rhel9stig_sshd_config_rekeylimit }}"
         create: true
         mode: 'go-rwx'
@@ -329,17 +322,16 @@
     - name: "MEDIUM | RHEL-09-255095 | PATCH | RHEL 9 must be configured so that all network connections associated with SSH traffic terminate after becoming unresponsive. | Remove"
       when: "item.path != rhel9stig_sshd_config_file"
       ansible.builtin.replace:
-        path: "{{ item }}"
-        regexp: (?i)^(ClientAliveCountMax .*)
+        path: "{{ item.path }}"
+        regexp: (?i)^[ \t]*(ClientAliveCountMax .*)
         replace: '#\1'
-      failed_when: discovered_alivecount_exists.rc != 257
       register: discovered_alivecount_exists
       loop: "{{ prelim_sshd_config_files.files }}"
 
     - name: "MEDIUM | RHEL-09-255095 | PATCH | RHEL 9 must be configured so that all network connections associated with SSH traffic terminate after becoming unresponsive. | exists"
       ansible.builtin.lineinfile:
         path: "{{ rhel9stig_sshd_config_file }}"
-        regexp: (?i)^(#|)\s*ClientAliveCountMax\s\d*
+        regexp: (?i)^[ \t]*(#|)\s*ClientAliveCountMax\s\d*
         line: "ClientAliveCountMax {{ rhel9stig_sshd_config_clientalivecountmax }}"
         create: true
         mode: 'go-rwx'
@@ -370,17 +362,16 @@
     - name: "MEDIUM | RHEL-09-255100 | PATCH | RHEL 9 must be configured so that all network connections associated with SSH traffic are terminated after 10 minutes of becoming unresponsive. | Remove"
       when: "item.path != rhel9stig_sshd_config_file"
       ansible.builtin.replace:
-        path: "{{ item }}"
-        regexp: (?i)^(ClientAliveInterval.*)
+        path: "{{ item.path }}"
+        regexp: (?i)^[ \t]*(ClientAliveInterval.*)
         replace: '#\1'
-      failed_when: discovered_liveinterval_exists.rc != 257
       register: discovered_liveinterval_exists
       loop: "{{ prelim_sshd_config_files.files }}"
 
     - name: "MEDIUM | RHEL-09-255100 | PATCH | RHEL 9 must be configured so that all network connections associated with SSH traffic are terminated after 10 minutes of becoming unresponsive."
       ansible.builtin.lineinfile:
         path: "{{ rhel9stig_sshd_config_file }}"
-        regexp: (?i)^(#|)\s*ClientAliveInterval\s\d*
+        regexp: (?i)^[ \t]*(#|)\s*ClientAliveInterval\s\d*
         line: "ClientAliveInterval {{ rhel9stig_sshd_config_clientaliveinterval }}"
         create: true
         mode: 'go-rwx'
@@ -513,14 +504,14 @@
       when: "item.path != rhel9stig_sshd_config_file"
       ansible.builtin.replace:
         path: "{{ item.path }}"
-        regexp: (?i)^(GSSAPIAuthentication (yes|true))
+        regexp: (?i)^[ \t]*(GSSAPIAuthentication (yes|true))
         replace: '#\1'
       loop: "{{ prelim_sshd_config_files.files }}"
 
     - name: "MEDIUM | RHEL-09-255135 | PATCH | RHEL 9 SSH daemon must not allow GSSAPI authentication. | Exists"
       ansible.builtin.lineinfile:
         path: "{{ rhel9stig_sshd_config_file }}"
-        regexp: (?i)^(#|)\s*GSSAPIAuthentication\s*(yes|no)
+        regexp: (?i)^[ \t]*(#|)\s*GSSAPIAuthentication\s*(yes|no)
         line: "GSSAPIAuthentication {{ rhel9stig_sshd_config_gssapiauth }}"
         validate: sshd -t -f %s
 
@@ -543,17 +534,16 @@
     - name: "MEDIUM | RHEL-09-255140 | PATCH | RHEL 9 SSH daemon must not allow Kerberos authentication. | Remove"
       when: "item.path != rhel9stig_sshd_config_file"
       ansible.builtin.replace:
-        path: "{{ item }}"
-        regexp: (?i)^(KerberosAuthentication (yes|true))
+        path: "{{ item.path }}"
+        regexp: (?i)^[ \t]*(KerberosAuthentication (yes|true))
         replace: '#\1'
-      failed_when: discovered_kerberosauth_exists.rc != 257
       register: discovered_kerberosauth_exists
       loop: "{{ prelim_sshd_config_files.files }}"
 
     - name: "MEDIUM | RHEL-09-255140 | PATCH | RHEL 9 SSH daemon must not allow Kerberos authentication. | Exists"
       ansible.builtin.lineinfile:
         path: "{{ rhel9stig_sshd_config_file }}"
-        regexp: (?i)^(#|)\s*KerberosAuthentication\s*(yes|no|true|false)
+        regexp: (?i)^[ \t]*(#|)\s*KerberosAuthentication\s*(yes|no|true|false)
         line: "KerberosAuthentication {{ rhel9stig_sshd_config_kerbauth }}"
         validate: sshd -t -f %s
 - name: "MEDIUM | RHEL-09-255145 | PATCH | RHEL 9 SSH daemon must not allow rhosts authentication."
@@ -574,17 +564,16 @@
     - name: "MEDIUM | RHEL-09-255145 | PATCH | RHEL 9 SSH daemon must not allow rhosts authentication. | Remove"
       when: "item.path != rhel9stig_sshd_config_file"
       ansible.builtin.replace:
-        path: "{{ item }}"
-        regexp: (?i)^(IgnoreRhosts (no|false))
+        path: "{{ item.path }}"
+        regexp: (?i)^[ \t]*(IgnoreRhosts (no|false))
         replace: '#\1'
-      failed_when: discovered_ignorerhosts_exists.rc != 257
       register: discovered_ignorerhosts_exists
       loop: "{{ prelim_sshd_config_files.files }}"
 
     - name: "MEDIUM | RHEL-09-255145 | PATCH | RHEL 9 SSH daemon must not allow rhosts authentication. | Exists"
       ansible.builtin.lineinfile:
         path: "{{ rhel9stig_sshd_config_file }}"
-        regexp: (?i)^(#|)\s*IgnoreRhosts\s*(yes|no|true|false)
+        regexp: (?i)^[ \t]*(#|)\s*IgnoreRhosts\s*(yes|no|true|false)
         line: "IgnoreRhosts {{ rhel9stig_sshd_config_ignorerhosts }}"
         validate: sshd -t -f %s
 
@@ -606,17 +595,16 @@
     - name: "MEDIUM | RHEL-09-255150 | PATCH | RHEL 9 SSH daemon must not allow known hosts authentication. | Remove"
       when: "item.path != rhel9stig_sshd_config_file"
       ansible.builtin.replace:
-        path: "{{ item }}"
-        regexp: (?i)^(IgnoreUserKnownHosts (no|false))
+        path: "{{ item.path }}"
+        regexp: (?i)^[ \t]*(IgnoreUserKnownHosts (no|false))
         replace: '#\1'
-      failed_when: discovered_knownhosts_exists.rc != 257
       register: discovered_knownhosts_exists
       loop: "{{ prelim_sshd_config_files.files }}"
 
     - name: "MEDIUM | RHEL-09-255150 | PATCH | RHEL 9 SSH daemon must not allow known hosts authentication. | Exists"
       ansible.builtin.lineinfile:
         path: "{{ rhel9stig_sshd_config_file }}"
-        regexp: (?i)^(#|)\s*IgnoreUserKnownHosts\s*(yes|no|true|false)
+        regexp: (?i)^[ \t]*(#|)\s*IgnoreUserKnownHosts\s*(yes|no|true|false)
         line: "IgnoreUserKnownHosts {{ rhel9stig_sshd_config_ignoreknownhosts }}"
         create: true
         mode: 'go-rwx'
@@ -640,17 +628,16 @@
     - name: "MEDIUM | RHEL-09-255155 | PATCH | RHEL 9 SSH daemon must disable remote X connections for interactive users. | Remove"
       when: "item.path != rhel9stig_sshd_config_file"
       ansible.builtin.replace:
-        path: "{{ item }}"
-        regexp: (?i)(^X11Forwarding (yes|true))
+        path: "{{ item.path }}"
+        regexp: (?i)(^[ \t]*X11Forwarding (yes|true))
         replace: '#\1'
-      failed_when: discovered_x11forward_exists.rc != 257
       register: discovered_x11forward_exists
       loop: "{{ prelim_sshd_config_files.files }}"
 
     - name: "MEDIUM | RHEL-09-255155 | PATCH | RHEL 9 SSH daemon must disable remote X connections for interactive users. | Exists"
       ansible.builtin.lineinfile:
         path: "{{ rhel9stig_sshd_config_file }}"
-        regexp: (?i)^(#|)\s*X11forwarding\s*(yes|no|true|false)
+        regexp: (?i)^[ \t]*(#|)\s*X11forwarding\s*(yes|no|true|false)
         line: "X11forwarding {{ rhel9stig_sshd_config_x11forward }}"
         create: true
         mode: 'go-rwx'
@@ -674,17 +661,16 @@
     - name: "MEDIUM | RHEL-09-255160 | PATCH | RHEL 9 SSH daemon must perform strict mode checking of home directory configuration files. | Remove"
       when: "item.path != rhel9stig_sshd_config_file"
       ansible.builtin.replace:
-        path: "{{ item }}"
-        regexp: (?i)^(StrictModes (no|false))
+        path: "{{ item.path }}"
+        regexp: (?i)^[ \t]*(StrictModes (no|false))
         replace: '#\1'
-      failed_when: discovered_strictmode_exists.rc != 257
       register: discovered_strictmode_exists
       loop: "{{ prelim_sshd_config_files.files }}"
 
     - name: "MEDIUM | RHEL-09-255160 | PATCH | RHEL 9 SSH daemon must perform strict mode checking of home directory configuration files. | Exists"
       ansible.builtin.lineinfile:
         path: "{{ rhel9stig_sshd_config_file }}"
-        regexp: (?i)^(#|)\s*StrictModes\s*(yes|no|true|false)
+        regexp: (?i)^[ \t]*(#|)\s*StrictModes\s*(yes|no|true|false)
         line: "StrictModes {{ rhel9stig_sshd_config_strictmodes }}"
         create: true
         mode: 'go-rwx'
@@ -708,17 +694,16 @@
     - name: "MEDIUM | RHEL-09-255165 | PATCH | RHEL 9 SSH daemon must display the date and time of the last successful account logon upon an SSH logon. | Remove"
       when: "item.path != rhel9stig_sshd_config_file"
       ansible.builtin.replace:
-        path: "{{ item }}"
-        regexp: (?i)^(PrintLastLog (no|false))
+        path: "{{ item.path }}"
+        regexp: (?i)^[ \t]*(PrintLastLog (no|false))
         replace: '#\1'
-      failed_when: discovered_printlastlog_exists.rc != 257
       register: discovered_printlastlog_exists
       loop: "{{ prelim_sshd_config_files.files }}"
 
     - name: "MEDIUM | RHEL-09-255165 | PATCH | RHEL 9 SSH daemon must display the date and time of the last successful account logon upon an SSH logon. | Exists"
       ansible.builtin.lineinfile:
         path: "{{ rhel9stig_sshd_config_file }}"
-        regexp: (?i)^(#|)\s*PrintLastLog\s*(yes|no|true|false)
+        regexp: (?i)^[ \t]*(#|)\s*PrintLastLog\s*(yes|no|true|false)
         line: "PrintLastLog {{ rhel9stig_sshd_config_lastlog }}"
         create: true
         mode: 'go-rwx'
@@ -742,17 +727,16 @@
     - name: "MEDIUM | RHEL-09-255175 | PATCH | RHEL 9 SSH daemon must prevent remote hosts from connecting to the proxy display. | Remove"
       when: "item.path != rhel9stig_sshd_config_file"
       ansible.builtin.replace:
-        path: "{{ item }}"
-        regexp: (?i)^(X11UseLocalhost.*)
+        path: "{{ item.path }}"
+        regexp: (?i)^[ \t]*(X11UseLocalhost.*)
         replace: '#\1'
-      failed_when: discovered_x11localhost_exists.rc != 257
       register: discovered_x11localhost_exists
       loop: "{{ prelim_sshd_config_files.files }}"
 
     - name: "MEDIUM | RHEL-09-255175 | PATCH | RHEL 9 SSH daemon must prevent remote hosts from connecting to the proxy display. | Exists"
       ansible.builtin.lineinfile:
         path: "{{ rhel9stig_sshd_config_file }}"
-        regexp: (?i)^(#|)\s*X11UseLocalhost\s*(yes|no|true|false)
+        regexp: (?i)^[ \t]*(#|)\s*X11UseLocalhost\s*(yes|no|true|false)
         line: "X11UseLocalhost {{ rhel9stig_sshd_config_x11uselocal }}"
         create: true
         mode: 'go-rwx'
