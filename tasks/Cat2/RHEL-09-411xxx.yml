@@ -264,7 +264,7 @@
     - name: "MEDIUM | RHEL-09-411050 | AUDIT | RHEL 9 must disable account identifiers (individuals, groups, roles, and devices) after 35 days of inactivity."
       ansible.builtin.shell: |
         set -o pipefail
-        grep -i inactive /etc/default/useradd | cut -f2 -d=
+        awk -F= '/^[[:space:]]*INACTIVE[[:space:]]*=/ {gsub(/[[:space:]]/, "", $2); value=$2} END {print value}' /etc/default/useradd
       args:
         executable: "{{ rhel9stig_shell_executable }}"
       changed_when: false
@@ -274,9 +274,8 @@
 
     - name: "MEDIUM | RHEL-09-411050 | PATCH | RHEL 9 must disable account identifiers (individuals, groups, roles, and devices) after 35 days of inactivity."
       when:
-        - discovered_inactive_user_setting is defined
-        - "'-1' in discovered_inactive_user_setting.stdout"
-        - "rhel9stig_user_inactive_days not in discovered_inactive_user_setting.stdout"
+        - discovered_inactive_user_setting.stdout | trim is not match('^[0-9]+$') or
+          discovered_inactive_user_setting.stdout | int > rhel9stig_user_inactive_days | int
       ansible.builtin.command: "useradd -D -f {{ rhel9stig_user_inactive_days }}"
       changed_when: true
 
