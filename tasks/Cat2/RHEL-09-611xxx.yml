@@ -827,11 +827,15 @@
     - SV-258122r1045246_rule
     - V-258122
     - NIST800-53R4_IA-2
-  ansible.builtin.lineinfile:
+  notify: Restart_sssd
+  community.general.ini_file:
     path: /etc/sssd/sssd.conf
-    regexp: (?i)^(#|)pam_cert_auth\s*=\s*false
-    line: pam_cert_auth = True
-    backrefs: true
+    section: pam
+    option: pam_cert_auth
+    value: 'True'
+    owner: root
+    group: root
+    mode: '0600'
 
 - name: "MEDIUM | RHEL-09-611170 | PATCH | RHEL 9 must implement certificate status checking for multifactor authentication."
   when:
