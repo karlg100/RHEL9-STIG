@@ -52,36 +52,45 @@
     - grub
   notify: Change_requires_reboot
   block:
-    - name: "LOW | RHEL-09-653120 | AUDIT | RHEL 9 must allocate an audit_backlog_limit of sufficient size to capture processes that start prior to the audit daemon. | Capture grubby"
-      ansible.builtin.shell: |
-        set -o pipefail
-        grubby --info=ALL | grep args | grep 'audit_backlog_limit'
-      args:
-        executable: "{{ rhel9stig_shell_executable }}"
+    - name: "LOW | RHEL-09-653120 | AUDIT | Read all kernel arguments"
+      ansible.builtin.command: grubby --info=ALL
       changed_when: false
-      failed_when: discovered_grubby_audit_backlog_limit.rc not in [ 0, 1 ]
+      check_mode: false
       register: discovered_grubby_audit_backlog_limit
 
-    - name: "LOW | RHEL-09-653120 | PATCH | RHEL 9 must allocate an audit_backlog_limit of sufficient size to capture processes that start prior to the audit daemon. | Amend grubby"
-      when: discovered_grubby_audit_backlog_limit.stdout | length == 0
-      ansible.builtin.command: grubby --update-kernel=ALL --args="audit_backlog_limit={{ rhel9stig_audit_backlog_limit }}"
+    - name: "LOW | RHEL-09-653120 | AUDIT | Find kernel entries requiring a backlog update"
+      ansible.builtin.set_fact:
+        discovered_audit_backlog_update: false
+
+    - name: "LOW | RHEL-09-653120 | AUDIT | Check each kernel entry"
+      when: (item | regex_findall('audit_backlog_limit=([0-9]+)') | first | default('0') | int) < rhel9stig_audit_backlog_limit | int
+      ansible.builtin.set_fact:
+        discovered_audit_backlog_update: true
+      loop: "{{ discovered_grubby_audit_backlog_limit.stdout_lines | select('match', '^args=') | list }}"
+
+    - name: "LOW | RHEL-09-653120 | PATCH | Set a sufficient backlog on every kernel"
+      when: discovered_audit_backlog_update
+      ansible.builtin.command: 'grubby --update-kernel=ALL --remove-args=audit_backlog_limit --args=audit_backlog_limit={{ rhel9stig_audit_backlog_limit }}'
       changed_when: true
 
-    - name: "LOW | RHEL-09-653120 | AUDIT | RHEL 9 must allocate an audit_backlog_limit of sufficient size to capture processes that start prior to the audit daemon. | Capture default grub"
-      ansible.builtin.shell: |
-        set -o pipefail
-        grep "^GRUB_CMDLINE_LINUX=" /etc/default/grub | cut -f2 -d'"' | grep audit_backlog_limit
-      args:
-        executable: "{{ rhel9stig_shell_executable }}"
-      changed_when: false
-      failed_when: discovered_def_grub_audit_backlog_limit.rc not in [ 0, 1 ]
-      register: discovered_def_grub_audit_backlog_limit
+    - name: "LOW | RHEL-09-653120 | AUDIT | Read persistent kernel arguments"
+      ansible.builtin.slurp:
+        src: /etc/default/grub
+      register: discovered_default_grub
 
-    - name: "LOW | RHEL-09-653120 | PATCH | RHEL 9 must allocate an audit_backlog_limit of sufficient size to capture processes that start prior to the audit daemon. | Set default"
-      when: discovered_def_grub_audit_backlog_limit.rc != 0
+    - name: "LOW | RHEL-09-653120 | AUDIT | Extract persistent kernel arguments"
+      ansible.builtin.set_fact:
+        discovered_default_grub_args: >-
+          {{ discovered_default_grub.content | b64decode
+          | regex_findall('(?m)^\s*GRUB_CMDLINE_LINUX=(?:"([^"]*)"|\x27([^\x27]*)\x27|([^\s#]*))')
+          | map('join', '') | first | default('') }}
+
+    - name: "LOW | RHEL-09-653120 | PATCH | Persist a sufficient audit backlog"
+      when: (discovered_default_grub_args | regex_findall('audit_backlog_limit=([0-9]+)') | first | default('0') | int) < rhel9stig_audit_backlog_limit | int
       ansible.builtin.lineinfile:
         path: /etc/default/grub
-        regexp: ^(GRUB_CMDLINE_LINUX=")(.*)"
-        line: '\1\2 audit=1"'
-        backrefs: true
+        regexp: '^\s*GRUB_CMDLINE_LINUX='
+        line: >-
+          GRUB_CMDLINE_LINUX="{{ discovered_default_grub_args
+          | regex_replace("(^| )audit_backlog_limit=[^ ]+", "") | trim }} audit_backlog_limit={{ rhel9stig_audit_backlog_limit }}"
       notify: Rebuild_grub
