@@ -51,7 +51,8 @@
     state: started
     enabled: true
 
-- name: "MEDIUM | RHEL-09-652025 | PATCH | RHEL 9 must be configured so that the rsyslog daemon does not accept log messages from other servers unless the server is being used for log aggregation."
+- name: MEDIUM | RHEL-09-652025 | PATCH | RHEL 9 must be configured so that the rsyslog daemon does not accept log messages from other servers
+    unless the server is being used for log aggregation.
   when:
     - rhel_09_652025
     - not rhel9stig_rsyslog_server
@@ -66,26 +67,33 @@
     - rsyslog
   notify: Restart_rsyslog
   block:
-    - name: "MEDIUM | RHEL-09-652025 | AUDIT | RHEL 9 must be configured so that the rsyslog daemon does not accept log messages from other servers unless the server is being used for log aggregation."
+    - name: MEDIUM | RHEL-09-652025 | PATCH | RHEL 9 must be configured so that the rsyslog daemon does not accept log messages from other servers
+        unless the server is being used for log aggregation. | Discover drop-ins
       ansible.builtin.find:
-        paths: /etc/rsyslog.d/
+        paths: /etc/rsyslog.d
+        patterns: '*.conf'
       register: discovered_rsyslog_conf
-
-    - name: "MEDIUM | RHEL-09-652025 | PATCH | RHEL 9 must be configured so that the rsyslog daemon does not accept log messages from other servers unless the server is being used for log aggregation."
-      ansible.builtin.lineinfile:
-        path: /etc/rsyslog.conf
-        regex: ^(?!#)(InputTCPServerRun|UDPServerRun|RELPServerRun|imtcp|imudp|imrelp)(.*)
-        line: '#\1\2\3'
-        backrefs: true
-
-    - name: "MEDIUM | RHEL-09-652025 | PATCH | RHEL 9 must be configured so that the rsyslog daemon does not accept log messages from other servers unless the server is being used for log aggregation."
-      when: discovered_rsyslog_conf.matched > 1
-      ansible.builtin.lineinfile:
-        path: "{{ item.path }}"
-        regex: (?!#)(InputTCPServerRun|UDPServerRun|RELPServerRun|imtcp|imudp|imrelp)(.*)
-        line: '#\1\2\3'
-        backrefs: true
-      loop: "{{ discovered_rsyslog_conf.files }}"
+    - name: MEDIUM | RHEL-09-652025 | PATCH | RHEL 9 must be configured so that the rsyslog daemon does not accept log messages from other servers
+        unless the server is being used for log aggregation. | Remove legacy listeners
+      ansible.builtin.replace:
+        path: '{{ item }}'
+        regexp: (?m)^[ \t]*\$(?:(?:InputTCPServerRun|UDPServerRun|InputRELPServerRun|RELPServerRun)\b|ModLoad\s+im(?:tcp|ptcp|udp|relp)(?:\.so)?\b)[^\n]*\n?
+        replace: ''
+      loop: '{{ [''/etc/rsyslog.conf''] + (discovered_rsyslog_conf.files | map(attribute=''path'') | list) }}'
+    - name: MEDIUM | RHEL-09-652025 | PATCH | RHEL 9 must be configured so that the rsyslog daemon does not accept log messages from other servers
+        unless the server is being used for log aggregation. | Remove RainerScript listeners
+      ansible.builtin.replace:
+        path: '{{ item }}'
+        regexp: (?m)^[ \t]*input\s*\((?=[^)]*\btype\s*=\s*["']im(?:tcp|ptcp|udp|relp)["'])[^)]*\)[ \t]*(?:\#[^\n]*)?\n?
+        replace: ''
+      loop: '{{ [''/etc/rsyslog.conf''] + (discovered_rsyslog_conf.files | map(attribute=''path'') | list) }}'
+    - name: MEDIUM | RHEL-09-652025 | PATCH | RHEL 9 must be configured so that the rsyslog daemon does not accept log messages from other servers
+        unless the server is being used for log aggregation. | Remove listener-only modules
+      ansible.builtin.replace:
+        path: '{{ item }}'
+        regexp: (?m)^[ \t]*module\s*\((?=[^)]*\bload\s*=\s*["']im(?:tcp|ptcp|udp|relp)["'])[^)]*\)[ \t]*(?:\#[^\n]*)?\n?
+        replace: ''
+      loop: '{{ [''/etc/rsyslog.conf''] + (discovered_rsyslog_conf.files | map(attribute=''path'') | list) }}'
 
 - name: "MEDIUM | RHEL-09-652030 | PATCH | All RHEL 9 remote access methods must be monitored."
   when: rhel_09_652030
