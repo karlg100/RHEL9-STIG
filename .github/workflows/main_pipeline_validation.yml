@@ -3,8 +3,8 @@
 name: Main pipeline
 
 on: # yamllint disable-line rule:truthy
-  pull_request_target:
-    types: [opened, reopened, synchronize]
+  workflow_dispatch:
+  push:
     branches:
       - main
       - latest
@@ -45,7 +45,7 @@ jobs:
       - name: Git clone the lockdown repository to test
         uses: actions/checkout@v6.0.2
         with:
-          ref: ${{ github.event.pull_request.head.sha }}
+          ref: ${{ github.sha }}
 
       - name: If a variable for IAC_BRANCH is set use that branch
         working-directory: .github/workflows
