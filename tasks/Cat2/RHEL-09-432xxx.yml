@@ -102,10 +102,11 @@
     - SV-258086r1102063_rule
     - V-258086
     - NIST800-53R4_IA-11
-  ansible.builtin.lineinfile:
+  ansible.builtin.replace:
     path: "{{ item }}"
-    line: '!authenticate'
-    state: absent
+    regexp: '^(\s*Defaults(?:[:@>!][^\s]+)?\s+[^#\n]*?)!authenticate\b'
+    replace: '\1authenticate'
+    validate: /usr/sbin/visudo -cf %s
   loop: "{{ prelim_sudoers_files.stdout_lines }}"
 
 - name: "MEDIUM | RHEL-09-432030 | PATCH | RHEL 9 must restrict privilege elevation to authorized personnel."
