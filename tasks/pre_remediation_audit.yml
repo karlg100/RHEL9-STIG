@@ -7,13 +7,14 @@
     file: LE_audit_setup.yml
 
 - name: Pre Audit Setup | Ensure existence of {{ audit_conf_dir }}
+  when: setup_audit
   ansible.builtin.file:
     path: "{{ audit_conf_dir }}"
     mode: 'go-w'
     state: directory
 
 - name: Pre Audit Setup | If using git for content set up
-  when: audit_content == 'git'
+  when: setup_audit and audit_content == 'git'
   block:
     - name: Pre Audit Setup | Install git
       ansible.builtin.package:
@@ -27,20 +28,20 @@
         version: "{{ audit_git_version }}"
 
 - name: Pre Audit Setup | Copy to audit content files to server
-  when: audit_content == 'copy'
+  when: setup_audit and audit_content == 'copy'
   ansible.builtin.copy:
     src: "{{ audit_conf_source }}"
     dest: "{{ audit_conf_dest }}"
     mode: preserve
 
 - name: Pre Audit Setup | Unarchive audit content files on server
-  when: audit_content == 'archive'
+  when: setup_audit and audit_content == 'archive'
   ansible.builtin.unarchive:
     src: "{{ audit_conf_source }}"
     dest: "{{ audit_conf_dest }}"
 
 - name: Pre Audit Setup | Get audit content from url
-  when: audit_content == 'get_url'
+  when: setup_audit and audit_content == 'get_url'
   ansible.builtin.unarchive:
     src: "{{ audit_conf_source }}"
     dest: "{{ audit_conf_dest }}/{{ benchmark }}-Audit"
@@ -48,7 +49,7 @@
     extra_opts: "{{ (audit_conf_source is contains('github')) | ternary('--strip-components=1', []) }}"
 
 - name: Pre Audit Setup | Check the audit binary is available
-  when: run_audit
+  when: run_audit or audit_only
   block:
     - name: Pre Audit Setup | Check for the audit binary
       ansible.builtin.stat:
@@ -62,7 +63,7 @@
         msg: "Audit has been selected: unable to find the audit binary at {{ audit_bin }}"
 
 - name: Pre Audit Setup | Copy ansible default vars values to test audit
-  when: run_audit
+  when: run_audit or audit_only
   tags:
     - goss_template
     - run_audit

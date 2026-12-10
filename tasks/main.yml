@@ -85,7 +85,39 @@
   ansible.builtin.package_facts:
     manager: auto
 
+- name: Run audit-only independently of audit installation
+  when: audit_only
+  tags: always
+  block:
+    - name: Audit-only cannot execute in check mode
+      when: ansible_check_mode
+      ansible.builtin.debug:
+        msg: The audit requires a normal run; no remediation will be performed.
+
+    - name: Read UID limits for the audit inputs
+      when: not ansible_check_mode
+      ansible.builtin.slurp:
+        src: /etc/login.defs
+      register: audit_only_login_defs
+
+    - name: Set UID limits for the audit inputs
+      when: not ansible_check_mode
+      ansible.builtin.set_fact:
+        min_int_uid: >-
+          {{ audit_only_login_defs.content | b64decode | regex_findall('(?m)^UID_MIN\s+([0-9]+)') | first }}
+        max_int_uid: >-
+          {{ audit_only_login_defs.content | b64decode | regex_findall('(?m)^UID_MAX\s+([0-9]+)') | first }}
+
+    - name: Run the existing or newly installed audit
+      when: not ansible_check_mode
+      ansible.builtin.import_tasks:
+        file: pre_remediation_audit.yml
+
+    - name: Stop after audit-only processing
+      ansible.builtin.meta: end_host
+
 - name: Include prelim tasks
+  when: not audit_only
   tags:
     - prelim_tasks
     - run_audit
@@ -93,7 +125,9 @@
     file: prelim.yml
 
 - name: Include CAT I patches
-  when: rhel9stig_cat1
+  when:
+    - rhel9stig_cat1
+    - not audit_only
   tags:
     - CAT1
     - high
@@ -101,7 +135,9 @@
     file: Cat1/main.yml
 
 - name: Include CAT II patches
-  when: rhel9stig_cat2
+  when:
+    - rhel9stig_cat2
+    - not audit_only
   tags:
     - CAT2
     - medium
@@ -109,7 +145,9 @@
     file: Cat2/main.yml
 
 - name: Include CAT III patches
-  when: rhel9stig_cat3
+  when:
+    - rhel9stig_cat3
+    - not audit_only
   tags:
     - CAT3
     - low
@@ -118,6 +156,7 @@
 
 - name: Run auditd logic
   when:
+    - not audit_only
     - update_audit_template
     - rhel9stig_auditd_required
   tags: always
@@ -129,7 +168,7 @@
   ansible.builtin.meta: flush_handlers
 
 - name: Reboot system if changes require it and not skipped
-  when: change_requires_reboot
+  when: change_requires_reboot and not audit_only
   block:
     - name: POST | Reboot system if changes require it and not skipped
       when: not skip_reboot
@@ -151,6 +190,7 @@
 - name: Run post remediation audit
   when:
     - run_audit
+    - not audit_only
     - not ansible_check_mode
   tags:
     - run_audit
@@ -160,6 +200,7 @@
 
 - name: Add ansible file showing Benchmark and levels applied if audit details not present
   when:
+    - not audit_only
     - create_benchmark_facts
     - (post_audit_results is defined) or
       (ansible_facts['local']['compliance_facts']['lockdown_audit_details']['audit_summary'] is undefined and post_audit_results is undefined)
@@ -189,6 +230,7 @@
   when:
     - fetch_audit_output
     - run_audit
+    - not audit_only
     - not ansible_check_mode
   tags:
     - run_audit
@@ -199,6 +241,7 @@
 - name: Show Audit Summary
   when:
     - run_audit
+    - not audit_only
     - not ansible_check_mode
   tags:
     - run_audit
