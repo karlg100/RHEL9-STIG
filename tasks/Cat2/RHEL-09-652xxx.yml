@@ -71,7 +71,6 @@
         unless the server is being used for log aggregation. | Discover drop-ins
       ansible.builtin.find:
         paths: /etc/rsyslog.d
-        patterns: '*.conf'
       register: discovered_rsyslog_conf
     - name: MEDIUM | RHEL-09-652025 | PATCH | RHEL 9 must be configured so that the rsyslog daemon does not accept log messages from other servers
         unless the server is being used for log aggregation. | Remove legacy listeners
