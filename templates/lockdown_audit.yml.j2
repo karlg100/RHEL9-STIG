@@ -654,9 +654,9 @@ rhel9stig_sshd_config:
   x11uselocal: {{ rhel9stig_sshd_config_x11uselocal }}
 
 ##27XXXX GUI Settings
-{% if prelim_dconf_db.files is defined %}
+{% if prelim_dconf_locald_files.files is defined %}
 rhel9stig_dconf_locald_files:
-{% for file in prelim_dconf_db.files %}
+{% for file in prelim_dconf_locald_files.files %}
 - {{ file.path }}
 {% endfor %}
 {% endif %}
