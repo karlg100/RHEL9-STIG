@@ -3,7 +3,6 @@
 name: Devel pipeline
 
 on: # yamllint disable-line rule:truthy
-  workflow_dispatch:
   push:
     branches:
       - devel
