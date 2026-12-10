@@ -1006,7 +1006,7 @@ rhel9stig_aide_db_new_file: /var/lib/aide/aide.db.new.gz
 rhel9stig_aide_db_file: /var/lib/aide/aide.db.gz
 
 # Scheduled AIDE check. The cron file path depends on the schedule.
-rhel9stig_aide_cron_file: /etc/cron.daily/aide  # NOTE the path may change if not running daily
+rhel9stig_aide_cron_file: /etc/cron.d/aide  # System crontab; do not place cron syntax in cron.daily
 rhel9stig_aide_cron_day: '*'
 rhel9stig_aide_cron_hour: '4'
 rhel9stig_aide_cron_minute: '30'
