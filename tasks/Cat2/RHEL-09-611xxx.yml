@@ -678,7 +678,7 @@
   community.general.ini_file:
     path: /etc/libuser.conf
     option: crypt_style
-    section: 'default'
+    section: 'defaults'
     value: 'sha512'
     mode: 'u-x,go-wx'
 
