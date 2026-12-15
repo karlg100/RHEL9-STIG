@@ -153,7 +153,9 @@
         warn_control_id: "MEDIUM | RHEL-09-252045"
 
 - name: "MEDIUM | RHEL-09-252050 | PATCH | RHEL 9 must be configured to prevent unrestricted mail relaying."
-  when: rhel_09_252050
+  when:
+    - rhel_09_252050
+    - "'postfix' in ansible_facts.packages"
   tags:
     - RHEL-09-252050
     - CAT2
@@ -162,31 +164,183 @@
     - SV-257951r1014843_rule
     - V-257951
     - NIST800-53R4_CM-6
+  vars:
+    # postconf normalizes whitespace even inside inline maps and quoted values.
+    # For those values, preserve the last raw main.cf logical assignment.
+    _rhel9stig_postfix_client_conf_complex: >-
+      {{ (discovered_postfix_client_restrict.stdout ~ rhel9stig_postfix_client_conf) is search('[{}"\x27]') }}
+    _rhel9stig_postfix_client_conf_comments: '(?m)^[^\S\n]*(?:#[^\n]*)?(?:\n|\Z)'
+    _rhel9stig_postfix_client_conf_assignment: '(?m)^smtpd_client_restrictions[^\S\n]*=([^\n]*(?:\n[^\S\n]+[^\n]*)*)'
+    _rhel9stig_postfix_client_conf_current: >-
+      {{
+        ((discovered_postfix_main_cf.content | b64decode |
+          regex_replace(_rhel9stig_postfix_client_conf_comments, '') |
+          regex_findall(_rhel9stig_postfix_client_conf_assignment) | last |
+          default(discovered_postfix_client_restrict.stdout)) | regex_replace('\n', ''))
+        if _rhel9stig_postfix_client_conf_complex else discovered_postfix_client_restrict.stdout
+      }}
+    _rhel9stig_postfix_client_conf_differs: >-
+      {{
+        (_rhel9stig_postfix_client_conf_current | trim != rhel9stig_postfix_client_conf | trim)
+        if _rhel9stig_postfix_client_conf_complex else
+        ((_rhel9stig_postfix_client_conf_current | regex_findall('[^,\s]+')) !=
+         (rhel9stig_postfix_client_conf | regex_findall('[^,\s]+')))
+      }}
   block:
+    - name: "MEDIUM | RHEL-09-252050 | AUDIT | Validate the configured Postfix client restrictions"
+      ansible.builtin.assert:
+        that:
+          - rhel9stig_postfix_client_conf is string
+          - rhel9stig_postfix_client_conf | regex_findall('[^,\s]+') | length > 0
+          - rhel9stig_postfix_client_conf is not search('[\x00-\x08\x0a-\x1f\x7f]')
+        fail_msg: rhel9stig_postfix_client_conf must be a nonempty single-line restriction list.
+
     - name: "MEDIUM | RHEL-09-252050 | AUDIT | RHEL 9 must be configured to prevent unrestricted mail relaying."
-      ansible.builtin.command: postconf -n smtpd_client_restrictions
+      ansible.builtin.command:
+        argv:
+          - postconf
+          - -c
+          - /etc/postfix
+          - -h
+          - smtpd_client_restrictions
       changed_when: false
-      failed_when: discovered_postfix_client_restrict.rc not in [ 0, 1 ]
+      check_mode: false
       register: discovered_postfix_client_restrict
 
-    - name: "MEDIUM | RHEL-09-252050 | PATCH | RHEL 9 must be configured to prevent unrestricted mail relaying. | configure postfix"
+    - name: "MEDIUM | RHEL-09-252050 | AUDIT | Read literal Postfix client restrictions"
+      when: _rhel9stig_postfix_client_conf_complex
+      ansible.builtin.slurp:
+        src: /etc/postfix/main.cf
+      register: discovered_postfix_main_cf
+      no_log: true
+
+    - name: "MEDIUM | RHEL-09-252050 | PATCH | Report the pending Postfix configuration change"
       when:
         - rhel9stig_disruption_high
-        - discovered_postfix_client_restrict.stdout | length == 0 or rhel9stig_postfix_client_conf not in discovered_postfix_client_restrict.stdout
-      ansible.builtin.command: "postconf -e 'smtpd_client_restrictions = {{ rhel9stig_postfix_client_conf }}'"
+        - _rhel9stig_postfix_client_conf_differs
+        - ansible_check_mode
+      ansible.builtin.debug:
+        msg: Postfix client restrictions would be updated and a running Postfix instance reloaded.
       changed_when: true
+
+    - name: "MEDIUM | RHEL-09-252050 | PATCH | Configure Postfix client restrictions"
+      when:
+        - rhel9stig_disruption_high
+        - _rhel9stig_postfix_client_conf_differs
+        - not ansible_check_mode
+      block:
+        - name: "MEDIUM | RHEL-09-252050 | AUDIT | Check Postfix before editing"
+          ansible.builtin.command: postfix -c /etc/postfix check
+          changed_when: false
+
+        - name: "MEDIUM | RHEL-09-252050 | AUDIT | Check whether Postfix is running"
+          ansible.builtin.command: postfix -c /etc/postfix status
+          environment:
+            LC_ALL: C
+          register: discovered_postfix_status
+          changed_when: false
+          # Native Postfix reports a stopped instance with rc 1; messages may
+          # go only to syslog. Check the installation before querying status.
+          failed_when: discovered_postfix_status.rc not in [0, 1]
+
+        - name: "MEDIUM | RHEL-09-252050 | PATCH | Create a private configuration backup directory"
+          ansible.builtin.tempfile:
+            state: directory
+            prefix: ansible-postfix-
+          register: discovered_postfix_backup_dir
+
+        - name: "MEDIUM | RHEL-09-252050 | PATCH | Save and update the Postfix configuration"
+          block:
+            - name: "MEDIUM | RHEL-09-252050 | PATCH | Save the original Postfix configuration"
+              ansible.builtin.copy:
+                remote_src: true
+                src: /etc/postfix/main.cf
+                dest: "{{ discovered_postfix_backup_dir.path }}/main.cf"
+                mode: preserve
+
+            - name: "MEDIUM | RHEL-09-252050 | PATCH | Update and check the Postfix configuration"
+              block:
+                - name: "MEDIUM | RHEL-09-252050 | PATCH | Set Postfix client restrictions"
+                  ansible.builtin.command:
+                    argv:
+                      - postconf
+                      - -c
+                      - /etc/postfix
+                      - -e
+                      - "smtpd_client_restrictions = {{ rhel9stig_postfix_client_conf }}"
+                    expand_argument_vars: false
+                  changed_when: true
+
+                - name: "MEDIUM | RHEL-09-252050 | AUDIT | Read the updated Postfix client restrictions"
+                  ansible.builtin.command: postconf -c /etc/postfix -h smtpd_client_restrictions
+                  changed_when: false
+                  register: discovered_postfix_client_restrict_updated
+
+                - name: "MEDIUM | RHEL-09-252050 | AUDIT | Read updated literal Postfix client restrictions"
+                  when: _rhel9stig_postfix_client_conf_complex
+                  ansible.builtin.slurp:
+                    src: /etc/postfix/main.cf
+                  register: discovered_postfix_main_cf_updated
+                  no_log: true
+
+                - name: "MEDIUM | RHEL-09-252050 | AUDIT | Verify the updated Postfix client restrictions"
+                  vars:
+                    _rhel9stig_postfix_client_conf_updated: >-
+                      {{
+                        ((discovered_postfix_main_cf_updated.content | b64decode |
+                          regex_replace(_rhel9stig_postfix_client_conf_comments, '') |
+                          regex_findall(_rhel9stig_postfix_client_conf_assignment) | last |
+                          default(discovered_postfix_client_restrict_updated.stdout)) | regex_replace('\n', ''))
+                        if _rhel9stig_postfix_client_conf_complex else discovered_postfix_client_restrict_updated.stdout
+                      }}
+                  ansible.builtin.assert:
+                    that: >-
+                      (_rhel9stig_postfix_client_conf_updated | trim == rhel9stig_postfix_client_conf | trim)
+                      if _rhel9stig_postfix_client_conf_complex else
+                      ((_rhel9stig_postfix_client_conf_updated | regex_findall('[^,\s]+')) ==
+                       (rhel9stig_postfix_client_conf | regex_findall('[^,\s]+')))
+                    fail_msg: Postfix client restrictions do not match the configured value.
+
+                - name: "MEDIUM | RHEL-09-252050 | AUDIT | Check Postfix after editing"
+                  ansible.builtin.command: postfix -c /etc/postfix check
+                  changed_when: false
+
+                # Keep activation inside the rollback boundary so a failed
+                # reload leaves configuration drift for a subsequent retry.
+                - name: "MEDIUM | RHEL-09-252050 | PATCH | Reload the running Postfix instance"
+                  when: discovered_postfix_status.rc == 0
+                  ansible.builtin.command: postfix -c /etc/postfix reload
+                  changed_when: true
+              rescue:
+                - name: "MEDIUM | RHEL-09-252050 | PATCH | Restore the original Postfix configuration"
+                  ansible.builtin.copy:
+                    remote_src: true
+                    src: "{{ discovered_postfix_backup_dir.path }}/main.cf"
+                    dest: /etc/postfix/main.cf
+                    mode: preserve
+                  register: discovered_postfix_restore
+
+                - name: "MEDIUM | RHEL-09-252050 | AUDIT | Report unsuccessful Postfix remediation"
+                  ansible.builtin.fail:
+                    msg: Postfix remediation or activation failed. The original main.cf was restored. Check the reported error before retrying.
+          always:
+            - name: "MEDIUM | RHEL-09-252050 | PATCH | Remove the private Postfix configuration backup"
+              when: discovered_postfix_restore is not defined or not (discovered_postfix_restore.failed | default(false))
+              ansible.builtin.file:
+                path: "{{ discovered_postfix_backup_dir.path }}"
+                state: absent
 
     - name: "MEDIUM | RHEL-09-252050 | PATCH | RHEL 9 must be configured to prevent unrestricted mail relaying. | Alert Warning"
       when:
         - not rhel9stig_disruption_high
-        - discovered_postfix_client_restrict.stdout | length == 0
+        - _rhel9stig_postfix_client_conf_differs
       ansible.builtin.debug:
-        msg: "Warning!! Please check postfix client restriction configurations"
+        msg: "Warning!! Postfix client restrictions differ from the configured value. Remediation requires rhel9stig_disruption_high=true."
 
     - name: "MEDIUM | RHEL-09-252050 | PATCH | RHEL 9 must be configured to prevent unrestricted mail relaying. | Warning Count"
       when:
         - not rhel9stig_disruption_high
-        - discovered_postfix_client_restrict.stdout | length == 0
+        - _rhel9stig_postfix_client_conf_differs
       ansible.builtin.import_tasks:
         file: warning_facts.yml
       vars:

@@ -574,6 +574,9 @@ rhel9stig_dns_ip4_servers:
   - 8.8.4.4
 
 # Postfix smtpd_client_restrictions, to stop unrestricted mail relaying.
+# The complete ordered list is compared; preserve any explicitly configured
+# ISSO-approved exceptions here. Changes still require rhel9stig_disruption_high=true.
+# With the default false gate, this control audits and warns without editing.
 rhel9stig_postfix_client_conf: permit_mynetworks,reject
 
 ## ================================================================================================
