@@ -180,6 +180,22 @@ default                    : ok=270  changed=23   unreachable=0    failed=0    s
 
 This role is designed that the end user should not have to edit the tasks themselves. All customizing should be done via the defaults/main/main.yml file or with extra vars within the project, job, workflow, etc.
 
+### IPv6 applicability
+
+`rhel9stig_system_uses_ipv6` defaults to `auto`. Automatic mode reads the current kernel
+IPv6 disable flags for the default and existing interfaces, including loopback.
+It selects IPv6 controls when any of those settings permits IPv6, even when no
+IPv6 address has been assigned. A missing kernel IPv6 configuration is treated
+as unavailable; unreadable, incomplete or invalid state fails with a diagnostic.
+
+Set this variable explicitly to `true` or `false` to override detection. The role
+keeps the public policy value unchanged and resolves a private boolean on every
+run, so ordinary Ansible variable precedence and explicit overrides are preserved.
+Cached automatic policy should retain `auto`, not a previously detected boolean.
+Detection runs before remediation and with filtered rule tags. It does not enable
+the IPv6 stack, configure interfaces, or bypass rule, category, router or container
+controls.
+
 ## Tags
 
 There are many tags available for added control precision. Each control has its own set of tags noting what level, what OS element it relates to, whether it's a patch or audit, and the rule number. Additionally, NIST references follow a specific conversion format for consistency and clarity.

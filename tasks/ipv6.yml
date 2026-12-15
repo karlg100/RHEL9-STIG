@@ -1,0 +1,78 @@
+---
+# Preserve the public input as policy (auto/true/false), including in callers'
+# local-fact caches. Derived facts are private and are refreshed on every run.
+
+- name: PRELIM | IPv6 | Validate applicability policy
+  ansible.builtin.assert:
+    that:
+      - rhel9stig_system_uses_ipv6 | string | lower in ['auto', 'true', 'false', 'yes', 'no', 'on', 'off', '1', '0']
+    fail_msg: rhel9stig_system_uses_ipv6 must be auto or a boolean
+
+- name: PRELIM | IPv6 | Reset automatic applicability
+  ansible.builtin.set_fact:
+    _rhel9stig_ipv6_detected: false
+
+- name: PRELIM | IPv6 | Discover current kernel state in automatic mode
+  when: rhel9stig_system_uses_ipv6 | string | lower == 'auto'
+  block:
+    - name: PRELIM | IPv6 | Check for IPv6 kernel configuration
+      ansible.builtin.stat:
+        path: /proc/sys/net/ipv6/conf
+        get_checksum: false
+        get_mime: false
+      register: _rhel9stig_ipv6_conf
+
+    - name: PRELIM | IPv6 | Read available IPv6 interface settings
+      when: _rhel9stig_ipv6_conf.stat.exists
+      block:
+        - name: PRELIM | IPv6 | Discover disable flags
+          ansible.builtin.find:
+            paths: /proc/sys/net/ipv6/conf
+            patterns: disable_ipv6
+            file_type: file
+            recurse: true
+            depth: 2
+            hidden: true
+          register: _rhel9stig_ipv6_files
+
+        - name: PRELIM | IPv6 | Require complete readable kernel state
+          ansible.builtin.assert:
+            that:
+              - _rhel9stig_ipv6_conf.stat.isdir | default(false)
+              - _rhel9stig_ipv6_files.skipped_paths | default({}) | length == 0
+              - "'/proc/sys/net/ipv6/conf/default/disable_ipv6' in (_rhel9stig_ipv6_files.files | map(attribute='path') | list)"
+            fail_msg: IPv6 configuration exists but its state could not be determined; set an explicit applicability policy or correct access
+
+        - name: PRELIM | IPv6 | Read default and interface disable flags
+          ansible.builtin.slurp:
+            src: "{{ item }}"
+          loop: >-
+            {{ _rhel9stig_ipv6_files.files | map(attribute='path')
+               | reject('search', '/all/disable_ipv6$') | sort | list }}
+          register: _rhel9stig_ipv6_states
+
+        - name: PRELIM | IPv6 | Validate kernel disable flags
+          ansible.builtin.assert:
+            that:
+              - item.content | b64decode | trim in ['0', '1']
+            fail_msg: IPv6 disable flag is invalid; cannot determine automatic applicability
+          loop: "{{ _rhel9stig_ipv6_states.results }}"
+          loop_control:
+            label: "{{ item.source }}"
+
+        # conf/all is not an aggregate of interface state. Include the default
+        # for future interfaces and every existing interface, including lo.
+        # No assigned address or gathered network fact is required.
+        - name: PRELIM | IPv6 | Determine automatic applicability
+          ansible.builtin.set_fact:
+            _rhel9stig_ipv6_detected: >-
+              {{ _rhel9stig_ipv6_states.results | map(attribute='content')
+                 | map('b64decode') | map('trim') | select('equalto', '0')
+                 | list | length > 0 }}
+
+- name: PRELIM | IPv6 | Resolve applicability without replacing caller policy
+  ansible.builtin.set_fact:
+    _rhel9stig_system_uses_ipv6: >-
+      {{ _rhel9stig_ipv6_detected
+         if rhel9stig_system_uses_ipv6 | string | lower == 'auto'
+         else rhel9stig_system_uses_ipv6 | bool }}

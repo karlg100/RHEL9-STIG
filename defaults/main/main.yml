@@ -29,6 +29,10 @@ rhel9stig_cat3: true
 ## Will be fine if clean new un-configured build
 rhel9stig_disruption_high: false
 
+# IPv6 applicability: auto reads live kernel state without enabling/disabling
+# the stack. Explicit true/false overrides detection and keeps caller precedence.
+rhel9stig_system_uses_ipv6: auto
+
 # Place to find the container yml file for your environment - /vars/...
 container_vars_file: is_container.yml
 

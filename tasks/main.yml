@@ -85,6 +85,11 @@
   ansible.builtin.package_facts:
     manager: auto
 
+- name: Resolve IPv6 applicability
+  tags: always
+  ansible.builtin.import_tasks:
+    file: ipv6.yml
+
 - name: Include prelim tasks
   tags:
     - prelim_tasks

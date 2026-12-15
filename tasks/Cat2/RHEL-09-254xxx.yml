@@ -1,7 +1,9 @@
 ---
 
 - name: "MEDIUM | RHEL-09-254010 | PATCH | RHEL 9 must not accept router advertisements on all IPv6 interfaces."
-  when: rhel_09_254010
+  when:
+    - rhel_09_254010
+    - _rhel9stig_system_uses_ipv6
   tags:
     - RHEL-09-254010
     - CAT2
@@ -19,7 +21,9 @@
   notify: Reload_sysctl
 
 - name: "MEDIUM | RHEL-09-254015 | PATCH | RHEL 9 must ignore IPv6 Internet Control Message Protocol (ICMP) redirect messages."
-  when: rhel_09_254015
+  when:
+    - rhel_09_254015
+    - _rhel9stig_system_uses_ipv6
   tags:
     - RHEL-09-254015
     - CAT2
@@ -37,7 +41,9 @@
   notify: Reload_sysctl
 
 - name: "MEDIUM | RHEL-09-254020 | PATCH | RHEL 9 must not forward IPv6 source-routed packets."
-  when: rhel_09_254020
+  when:
+    - rhel_09_254020
+    - _rhel9stig_system_uses_ipv6
   tags:
     - RHEL-09-254020
     - CAT2
@@ -57,6 +63,7 @@
 - name: "MEDIUM | RHEL-09-254025 | PATCH | RHEL 9 must not enable IPv6 packet forwarding unless the system is a router."
   when:
     - rhel_09_254025
+    - _rhel9stig_system_uses_ipv6
     - not rhel9stig_system_is_router
   tags:
     - RHEL-09-254025
@@ -75,7 +82,9 @@
   notify: Reload_sysctl
 
 - name: "MEDIUM | RHEL-09-254030 | PATCH | RHEL 9 must not accept router advertisements on all IPv6 interfaces by default."
-  when: rhel_09_254030
+  when:
+    - rhel_09_254030
+    - _rhel9stig_system_uses_ipv6
   tags:
     - RHEL-09-254030
     - CAT2
@@ -93,7 +102,9 @@
   notify: Reload_sysctl
 
 - name: "MEDIUM | RHEL-09-254035 | PATCH | RHEL 9 must prevent IPv6 Internet Control Message Protocol (ICMP) redirect messages from being accepted."
-  when: rhel_09_254035
+  when:
+    - rhel_09_254035
+    - _rhel9stig_system_uses_ipv6
   tags:
     - RHEL-09-254035
     - CAT2
@@ -111,7 +122,9 @@
   notify: Reload_sysctl
 
 - name: "MEDIUM | RHEL-09-254040 | PATCH | RHEL 9 must not forward IPv6 source-routed packets by default."
-  when: rhel_09_254040
+  when:
+    - rhel_09_254040
+    - _rhel9stig_system_uses_ipv6
   tags:
     - RHEL-09-254040
     - CAT2
