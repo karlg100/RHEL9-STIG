@@ -178,6 +178,23 @@ default                    : ok=270  changed=23   unreachable=0    failed=0    s
 
 ## Role Variables
 
+### Shared-memory mount controls
+
+`RHEL-09-231110`, `RHEL-09-231115` and `RHEL-09-231120` independently enforce
+`nodev`, `noexec` and `nosuid` on `/dev/shm`. Selected controls preserve unrelated
+fstab options and fields, repair persistent drift, and remount when the live
+restriction is missing. These controls take effect immediately; `skip_reboot`
+does not defer their activation. Individual rule tags and booleans still apply.
+
+The controls manage a normal tmpfs mount through `/etc/fstab`. They fail clearly
+before changing configuration when a duplicate or malformed saved entry, saved
+bind definition, non-tmpfs or subdirectory mount, symlinked mountpoint, loaded
+explicit systemd unit, or pending administrator unit/drop-in is detected. On RHEL 9,
+`/dev/shm` is an API filesystem: systemd applies its fstab options at boot through
+`systemd-remount-fs`, without an explicit mount-unit fragment.
+An empty, unmounted `/dev/shm` can be mounted; existing
+files beneath an unmounted directory are not hidden by a new mount.
+
 This role is designed that the end user should not have to edit the tasks themselves. All customizing should be done via the defaults/main/main.yml file or with extra vars within the project, job, workflow, etc.
 
 ## Tags

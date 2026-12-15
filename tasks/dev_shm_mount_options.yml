@@ -1,0 +1,294 @@
+---
+# Keep the three control/tag entry points independent. Read both sources again
+# for each selected control: tmpfs is not included in setup's mount facts.
+- name: "Read the exact live /dev/shm mount"
+  ansible.builtin.command:
+    argv:
+      - findmnt
+      - --json
+      - --list
+      - --mountpoint
+      - /dev/shm
+      - --output
+      - TARGET,SOURCE,FSTYPE,OPTIONS,FSROOT
+  register: rhel9stig_shm_findmnt
+  changed_when: false
+  failed_when: rhel9stig_shm_findmnt.rc not in [0, 1] or rhel9stig_shm_findmnt.stderr | trim | length > 0
+  check_mode: false
+
+- name: "Read the /dev/shm mountpoint and fstab metadata"
+  ansible.builtin.stat:
+    path: "{{ item }}"
+    follow: false
+  loop:
+    - /dev/shm
+    - /etc/fstab
+    - /etc/systemd/system/dev-shm.mount
+    - /run/systemd/system/dev-shm.mount
+  register: rhel9stig_shm_paths
+
+- name: "Read the effective /dev/shm systemd unit"
+  when: ansible_facts.service_mgr == 'systemd'
+  ansible.builtin.command:
+    argv:
+      - systemctl
+      - show
+      - dev-shm.mount
+      - --property=LoadState,FragmentPath,DropInPaths
+  register: rhel9stig_shm_unit
+  changed_when: false
+  check_mode: false
+
+- name: "Find pending administrator drop-in directories for /dev/shm"
+  when: ansible_facts.service_mgr == 'systemd'
+  ansible.builtin.find:
+    paths:
+      - /etc/systemd/system
+      - /run/systemd/system
+    patterns:
+      - dev-shm.mount.d
+      - dev-.mount.d
+      - mount.d
+    file_type: any
+    recurse: false
+  register: rhel9stig_shm_dropin_directories
+
+- name: "Find administrator mount drop-ins not yet loaded by systemd"
+  when:
+    - ansible_facts.service_mgr == 'systemd'
+    - rhel9stig_shm_dropin_directories.matched > 0
+  ansible.builtin.find:
+    paths: "{{ rhel9stig_shm_dropin_directories.files | map(attribute='path') | list }}"
+    patterns: '*.conf'
+    file_type: any
+    recurse: false
+  register: rhel9stig_shm_pending_dropins
+
+- name: "Require an unambiguous /dev/shm mount and configuration owner"
+  vars:
+    rhel9stig_shm_live: "{{ (rhel9stig_shm_findmnt.stdout | from_json).filesystems if rhel9stig_shm_findmnt.rc == 0 else [] }}"
+    rhel9stig_shm_unit_fragment: "{{ (rhel9stig_shm_unit.stdout | default('') | regex_findall('(?m)^FragmentPath=(.*)$') | first) | default('') }}"
+  ansible.builtin.assert:
+    that:
+      - rhel9stig_shm_live | length <= 1
+      - rhel9stig_shm_live | length == 0 or rhel9stig_shm_live[0].target == '/dev/shm'
+      - rhel9stig_shm_live | length == 0 or rhel9stig_shm_live[0].fstype == 'tmpfs'
+      - rhel9stig_shm_live | length == 0 or rhel9stig_shm_live[0].fsroot == '/'
+      - not rhel9stig_shm_paths.results[0].stat.exists or rhel9stig_shm_paths.results[0].stat.isdir | default(false)
+      - not rhel9stig_shm_paths.results[0].stat.islnk | default(false)
+      - not rhel9stig_shm_paths.results[2].stat.exists
+      - not rhel9stig_shm_paths.results[3].stat.exists
+      - >-
+        ansible_facts.service_mgr != 'systemd' or
+        rhel9stig_shm_unit.stdout | regex_findall('(?m)^LoadState=(?:loaded|not-found)$') | length == 1
+      - rhel9stig_shm_unit.stdout | default('') | regex_findall('(?m)^DropInPaths=.+$') | length == 0
+      # /dev/shm is an API filesystem: systemd applies its fstab options at
+      # boot through systemd-remount-fs, not an explicit mount-unit fragment.
+      - rhel9stig_shm_unit_fragment == ''
+      - rhel9stig_shm_pending_dropins.matched | default(0) == 0
+      - rhel9stig_shm_pending_dropins.skipped_paths | default({}) | length == 0
+      - rhel9stig_shm_dropin_directories.skipped_paths | default({}) | length == 0
+    fail_msg: >-
+      /dev/shm must be a real directory with at most one exact, non-subdirectory tmpfs mount.
+      An explicit, invalid or masked dev-shm.mount unit or administrator drop-in must be
+      reconciled by its owner before these fstab-based controls can run.
+    quiet: true
+
+- name: "Check that an unmounted /dev/shm directory is empty"
+  when:
+    - rhel9stig_shm_findmnt.rc == 1
+    - rhel9stig_shm_paths.results[0].stat.exists
+  ansible.builtin.find:
+    paths: /dev/shm
+    file_type: any
+    hidden: true
+    recurse: false
+  register: rhel9stig_shm_unmounted_files
+
+- name: "Refuse to hide files beneath a new /dev/shm mount"
+  when: rhel9stig_shm_findmnt.rc == 1
+  ansible.builtin.assert:
+    that:
+      - rhel9stig_shm_unmounted_files.matched | default(0) == 0
+      - rhel9stig_shm_unmounted_files.skipped_paths | default({}) | length == 0
+    fail_msg: The unmounted /dev/shm directory is not empty; resolve its contents before mounting it.
+    quiet: true
+
+- name: "Read the persistent /dev/shm configuration"
+  when: rhel9stig_shm_paths.results[1].stat.exists
+  ansible.builtin.slurp:
+    src: /etc/fstab
+  register: rhel9stig_shm_fstab
+
+- name: "Find the exact persistent /dev/shm entry"
+  when: rhel9stig_shm_paths.results[1].stat.exists
+  ansible.builtin.command:
+    argv:
+      - findmnt
+      - --fstab
+      - --json
+      - --list
+      - --mountpoint
+      - /dev/shm
+      - --output
+      - TARGET,SOURCE,FSTYPE,OPTIONS
+  register: rhel9stig_shm_saved_findmnt
+  changed_when: false
+  failed_when: rhel9stig_shm_saved_findmnt.rc not in [0, 1] or rhel9stig_shm_saved_findmnt.stderr | trim | length > 0
+  check_mode: false
+
+- name: "Identify the saved /dev/shm fields without decoding fstab escapes"
+  vars:
+    rhel9stig_shm_fstab_text: "{{ rhel9stig_shm_fstab.content | b64decode if rhel9stig_shm_paths.results[1].stat.exists else '' }}"
+  ansible.builtin.set_fact:
+    rhel9stig_shm_live_mounts: "{{ (rhel9stig_shm_findmnt.stdout | from_json).filesystems if rhel9stig_shm_findmnt.rc == 0 else [] }}"
+    rhel9stig_shm_saved_mounts: >-
+      {{ (rhel9stig_shm_saved_findmnt.stdout | from_json).filesystems
+         if rhel9stig_shm_saved_findmnt.rc | default(1) == 0 else [] }}
+    rhel9stig_shm_fstab_entries: >-
+      {{ rhel9stig_shm_fstab_text | regex_findall('(?m)^[\t ]*[^#\s]\S*[\t ]+/dev/shm(?:[\t ]+[^\n]*)?$') }}
+    rhel9stig_shm_fstab_fields: >-
+      {{ rhel9stig_shm_fstab_text |
+         regex_findall('(?m)^([\t ]*[^#\s]\S*[\t ]+/dev/shm[\t ]+[^#\s]\S*[\t ]+)([^#\s]\S*)([^\n]*)$') }}
+
+- name: "Require a unique valid persistent /dev/shm definition"
+  ansible.builtin.assert:
+    that:
+      - rhel9stig_shm_fstab_entries | length <= 1
+      - rhel9stig_shm_fstab_entries | length == rhel9stig_shm_fstab_fields | length
+      - rhel9stig_shm_saved_mounts | length == rhel9stig_shm_fstab_fields | length
+      - rhel9stig_shm_saved_mounts | length == 0 or rhel9stig_shm_saved_mounts[0].target == '/dev/shm'
+      - rhel9stig_shm_saved_mounts | length == 0 or rhel9stig_shm_saved_mounts[0].fstype == 'tmpfs'
+    fail_msg: >-
+      The /dev/shm fstab entry must be unique and contain source, target,
+      filesystem type tmpfs and options. Encoded mountpoint spellings and
+      non-tmpfs definitions require explicit configuration by their owner.
+    quiet: true
+
+- name: "Build the selected /dev/shm restriction from saved and live options"
+  vars:
+    # Quoted or escaped commas are part of an option value, not separators.
+    rhel9stig_shm_option_pattern: '(?:[^,"\\]|\\.|"(?:[^"\\]|\\.)*")+'
+    rhel9stig_shm_saved_options_raw: >-
+      {{ rhel9stig_shm_fstab_fields[0][1] if rhel9stig_shm_fstab_fields | length else
+         (rhel9stig_shm_live_mounts[0].options if rhel9stig_shm_live_mounts | length else 'defaults') }}
+    rhel9stig_shm_live_options_raw: "{{ rhel9stig_shm_live_mounts[0].options if rhel9stig_shm_live_mounts | length else '' }}"
+  ansible.builtin.set_fact:
+    rhel9stig_shm_saved_options: "{{ rhel9stig_shm_saved_options_raw | regex_findall(rhel9stig_shm_option_pattern) }}"
+    rhel9stig_shm_live_options: "{{ rhel9stig_shm_live_options_raw | regex_findall(rhel9stig_shm_option_pattern) }}"
+    rhel9stig_shm_saved_options_text: "{{ rhel9stig_shm_saved_options_raw }}"
+    rhel9stig_shm_live_options_text: "{{ rhel9stig_shm_live_options_raw }}"
+
+- name: "Require lossless /dev/shm option parsing"
+  ansible.builtin.assert:
+    that:
+      - rhel9stig_shm_saved_options | join(',') == rhel9stig_shm_saved_options_text
+      - rhel9stig_shm_live_options | join(',') == rhel9stig_shm_live_options_text
+      - rhel9stig_shm_mount_option in ['nodev', 'noexec', 'nosuid']
+      - "'bind' not in rhel9stig_shm_saved_options"
+      - "'rbind' not in rhel9stig_shm_saved_options"
+    fail_msg: The /dev/shm options contain a bind mount or an unsupported/malformed quoted or escaped value.
+    quiet: true
+
+- name: "Preserve other /dev/shm options while adding the selected restriction"
+  vars:
+    rhel9stig_shm_opposite: "{{ {'nodev': 'dev', 'noexec': 'exec', 'nosuid': 'suid'}[rhel9stig_shm_mount_option] }}"
+  ansible.builtin.set_fact:
+    rhel9stig_shm_persistent_options: >-
+      {{ ((rhel9stig_shm_saved_options | reject('equalto', rhel9stig_shm_opposite) | list) +
+          ([] if rhel9stig_shm_mount_option in rhel9stig_shm_saved_options else [rhel9stig_shm_mount_option])) | join(',') }}
+    rhel9stig_shm_runtime_options: >-
+      {{ ((rhel9stig_shm_live_options | reject('equalto', rhel9stig_shm_opposite) |
+           reject('match', '^(context|fscontext|defcontext|rootcontext)=') | list) +
+          ([] if rhel9stig_shm_mount_option in rhel9stig_shm_live_options else [rhel9stig_shm_mount_option])) | join(',') }}
+
+- name: "Save only the selected /dev/shm option without rewriting other fstab fields"
+  ansible.builtin.lineinfile:
+    path: /etc/fstab
+    create: true
+    mode: "{{ '0644' if not rhel9stig_shm_paths.results[1].stat.exists else omit }}"
+    regexp: '^[\t ]*[^#\s]\S*[\t ]+/dev/shm[\t ]+[^#\s]\S*[\t ]+[^#\s]\S*[^\n]*$'
+    line: >-
+      {{ (rhel9stig_shm_fstab_fields[0][0] ~ rhel9stig_shm_persistent_options ~ rhel9stig_shm_fstab_fields[0][2])
+         if rhel9stig_shm_fstab_fields | length else
+         ('tmpfs /dev/shm tmpfs ' ~ rhel9stig_shm_persistent_options ~ ' 0 0') }}
+  register: rhel9stig_shm_persistent
+
+- name: "Reload systemd after changing /dev/shm persistence"
+  when:
+    - rhel9stig_shm_persistent is changed
+    - ansible_facts.service_mgr == 'systemd'
+  ansible.builtin.systemd_service:
+    daemon_reload: true
+
+- name: "Create the /dev/shm mountpoint when absent"
+  when: not rhel9stig_shm_paths.results[0].stat.exists
+  ansible.builtin.file:
+    path: /dev/shm
+    state: directory
+    mode: "1777"
+
+- name: "Mount /dev/shm from its persistent definition when absent"
+  when:
+    - rhel9stig_shm_live_mounts | length == 0
+    - not ansible_check_mode
+  ansible.builtin.command:
+    argv:
+      - mount
+      - /dev/shm
+  changed_when: true
+
+- name: "Apply the selected /dev/shm restriction to the live mount"
+  when:
+    - rhel9stig_shm_live_mounts | length == 1
+    - rhel9stig_shm_mount_option not in rhel9stig_shm_live_options
+    - not ansible_check_mode
+  # Both source and target prevent mount from merging unrelated fstab options.
+  # SELinux labels cannot be changed on remount; omit their immutable options
+  # from this request, retaining the labels already active on the filesystem.
+  ansible.builtin.command:
+    argv:
+      - mount
+      - -t
+      - tmpfs
+      - -o
+      - "remount,{{ rhel9stig_shm_runtime_options }}"
+      - --
+      - "{{ rhel9stig_shm_live_mounts[0].source }}"
+      - /dev/shm
+  changed_when: true
+
+- name: "Report pending /dev/shm activation in check mode"
+  when:
+    - ansible_check_mode
+    - rhel9stig_shm_live_mounts | length == 0 or rhel9stig_shm_mount_option not in rhel9stig_shm_live_options
+  ansible.builtin.debug:
+    msg: "The selected /dev/shm restriction would be mounted or remounted."
+  changed_when: true
+
+- name: "Verify the exact live /dev/shm options after enforcement"
+  when: not ansible_check_mode
+  ansible.builtin.command:
+    argv:
+      - findmnt
+      - --json
+      - --list
+      - --mountpoint
+      - /dev/shm
+      - --output
+      - TARGET,OPTIONS
+  register: rhel9stig_shm_verified
+  changed_when: false
+
+- name: "Require the selected /dev/shm restriction to be active"
+  when: not ansible_check_mode
+  vars:
+    rhel9stig_shm_verified_mounts: "{{ (rhel9stig_shm_verified.stdout | from_json).filesystems }}"
+    rhel9stig_shm_option_pattern: '(?:[^,"\\]|\\.|"(?:[^"\\]|\\.)*")+'
+  ansible.builtin.assert:
+    that:
+      - rhel9stig_shm_verified_mounts | length == 1
+      - rhel9stig_shm_verified_mounts[0].target == '/dev/shm'
+      - rhel9stig_shm_mount_option in (rhel9stig_shm_verified_mounts[0].options | regex_findall(rhel9stig_shm_option_pattern))
+    fail_msg: "The selected /dev/shm restriction was not applied to the live mount."
+    quiet: true
