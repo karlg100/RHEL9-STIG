@@ -374,6 +374,10 @@ rhel9stig_epel_required: false
 # (gssproxy) is then skipped; RHEL-09-215025 and RHEL-09-215045 are both affected.
 rhel9stig_nfs_utils_required: false
 
+# Set true to retain iprutils for an operational requirement documented with the ISSO.
+# RHEL-09-215050 package removal and its package-absence audit are then skipped.
+rhel9stig_iprutils_required: false
+
 # Packages the host needs. When true, the audit does not expect the package to be absent.
 # The remediation tasks do not read these settings.
 rhel9stig_sendmail_required: false
@@ -381,7 +385,6 @@ rhel9stig_ypserv_required: false
 rhel9stig_rsh_server_required: false
 rhel9stig_telnet_server_required: false
 rhel9stig_gssproxy_required: false
-rhel9stig_iprutils_required: false
 rhel9stig_tuned_required: false
 rhel9stig_quagga_required: false
 

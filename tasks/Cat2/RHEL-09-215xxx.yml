@@ -128,7 +128,9 @@
     state: absent
 
 - name: "MEDIUM | RHEL-09-215050 | PATCH | RHEL 9 must not have the iprutils package installed."
-  when: rhel_09_215050
+  when:
+    - rhel_09_215050
+    - not rhel9stig_iprutils_required
   tags:
     - RHEL-09-215050
     - CAT2
