@@ -303,7 +303,93 @@
     - V-258037
     - NIST800-53R4_AU-12
     - usb
-  ansible.builtin.lineinfile:
-    path: /etc/usbguard/usbguard-daemon.conf
-    regexp: AuditBackend=
-    line: AuditBackend=LinuxAudit
+  block:
+    - name: "LOW | RHEL-09-291025 | PATCH | Configure USBGuard audit backend | Refresh package facts"
+      ansible.builtin.package_facts:
+        manager: auto
+
+    - name: "LOW | RHEL-09-291025 | PATCH | Configure USBGuard audit backend | Check for existing daemon configuration"
+      when: "'usbguard' in ansible_facts.packages"
+      ansible.builtin.stat:
+        path: /etc/usbguard/usbguard-daemon.conf
+        follow: true
+      register: discovered_rhel9_usbguard_audit_conf
+
+    - name: "LOW | RHEL-09-291025 | PATCH | Configure USBGuard audit backend | Configure the installed daemon"
+      when:
+        - "'usbguard' in ansible_facts.packages"
+        - discovered_rhel9_usbguard_audit_conf.stat.exists | default(false)
+      vars:
+        discovered_rhel9_usbguard_audit_original: "{{ discovered_rhel9_usbguard_audit_slurp.content | b64decode }}"
+        # Decode LF in YAML; Ansible preserves backslashes inside Jinja expressions.
+        discovered_rhel9_usbguard_audit_newline: "\n"
+        discovered_rhel9_usbguard_audit_remaining: >-
+          {{ discovered_rhel9_usbguard_audit_original | regex_replace('(?m)^[ \t\f\v\r]*AuditBackend[ \t\f\v\r]*=[^\n]*(?:\n|$)', '') }}
+        discovered_rhel9_usbguard_audit_assignments: >-
+          {{ discovered_rhel9_usbguard_audit_original | regex_findall('(?m)^[ \t\f\v\r]*AuditBackend[ \t\f\v\r]*=') }}
+        discovered_rhel9_usbguard_audit_compliant: >-
+          {{ discovered_rhel9_usbguard_audit_assignments | length == 1
+              and discovered_rhel9_usbguard_audit_original is search('(?m)^[ \t\f\v\r]*AuditBackend[ \t\f\v\r]*=[ \t\f\v\r]*LinuxAudit[ \t\f\v\r]*$') }}
+        discovered_rhel9_usbguard_audit_content: >-
+          {{ (discovered_rhel9_usbguard_audit_original | regex_replace('(?m)^[ \t\f\v\r]*AuditBackend[ \t\f\v\r]*=[^\n]*', 'AuditBackend=LinuxAudit'))
+              if discovered_rhel9_usbguard_audit_assignments | length == 1 else
+              discovered_rhel9_usbguard_audit_remaining
+              + ('' if not discovered_rhel9_usbguard_audit_remaining or discovered_rhel9_usbguard_audit_remaining.endswith(discovered_rhel9_usbguard_audit_newline) else discovered_rhel9_usbguard_audit_newline)
+              + 'AuditBackend=LinuxAudit' + discovered_rhel9_usbguard_audit_newline }}
+      block:
+        - name: "LOW | RHEL-09-291025 | PATCH | Configure USBGuard audit backend | Require a regular daemon configuration"
+          ansible.builtin.assert:
+            that: discovered_rhel9_usbguard_audit_conf.stat.isreg | default(false)
+            fail_msg: USBGuard daemon configuration must resolve to a regular file.
+
+        - name: "LOW | RHEL-09-291025 | PATCH | Configure USBGuard audit backend | Read existing daemon configuration"
+          ansible.builtin.slurp:
+            src: /etc/usbguard/usbguard-daemon.conf
+          register: discovered_rhel9_usbguard_audit_slurp
+
+        - name: "LOW | RHEL-09-291025 | PATCH | Configure USBGuard audit backend | Read current service state"
+          ansible.builtin.service_facts:
+          register: discovered_rhel9_usbguard_audit_services
+
+        - name: "LOW | RHEL-09-291025 | PATCH | Configure USBGuard audit backend | Set a single LinuxAudit backend"
+          ansible.builtin.copy:
+            dest: /etc/usbguard/usbguard-daemon.conf
+            content: "{{ discovered_rhel9_usbguard_audit_content }}"
+            follow: true
+            owner: "{{ discovered_rhel9_usbguard_audit_conf.stat.uid }}"
+            group: "{{ discovered_rhel9_usbguard_audit_conf.stat.gid }}"
+            mode: "{{ discovered_rhel9_usbguard_audit_conf.stat.mode }}"
+          register: discovered_rhel9_usbguard_audit_update
+
+        - name: "LOW | RHEL-09-291025 | PATCH | Configure USBGuard audit backend | Activate the changed backend in a running daemon"
+          when:
+            - discovered_rhel9_usbguard_audit_update is changed
+            - discovered_rhel9_usbguard_audit_original != discovered_rhel9_usbguard_audit_content
+            - not discovered_rhel9_usbguard_audit_compliant
+            - not ansible_check_mode
+            - discovered_rhel9_usbguard_audit_services.get('ansible_facts', {}).get('services', {}).get('usbguard.service', {}).get('state', '') == 'running'
+            - discovered_rhel9_usbguard_audit_services.get('ansible_facts', {}).get('services', {}).get('usbguard.service', {}).get('status', '') not in ['masked', 'masked-runtime']
+          block:
+            - name: "LOW | RHEL-09-291025 | PATCH | Configure USBGuard audit backend | Restart only an active USBGuard service"
+              ansible.builtin.command:
+                argv:
+                  - systemctl
+                  - try-restart
+                  - usbguard.service
+              changed_when: true
+          rescue:
+            - name: "LOW | RHEL-09-291025 | PATCH | Configure USBGuard audit backend | Restore configuration after activation failure"
+              ansible.builtin.copy:
+                dest: /etc/usbguard/usbguard-daemon.conf
+                content: "{{ discovered_rhel9_usbguard_audit_original }}"
+                follow: true
+                owner: "{{ discovered_rhel9_usbguard_audit_conf.stat.uid }}"
+                group: "{{ discovered_rhel9_usbguard_audit_conf.stat.gid }}"
+                mode: "{{ discovered_rhel9_usbguard_audit_conf.stat.mode }}"
+
+            - name: "LOW | RHEL-09-291025 | PATCH | Configure USBGuard audit backend | Report USBGuard activation failure"
+              ansible.builtin.fail:
+                msg: >-
+                  USBGuard could not activate the LinuxAudit backend. The original configuration
+                  has been restored. Inspect the service failure before retrying; this rule does
+                  not start a stopped or failed service.
