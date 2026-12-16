@@ -777,8 +777,13 @@ rhel_09_411110: true
 
 # Settings used by this file
 
-# Maximum password lifetime in days. The STIG allows up to 60.
-rhel9stig_pass_max_days: 60
+# Maximum password lifetime in days. V2R10 raises the maximum from 60 to 180.
+# Keep this fallback aligned when supporting a newer benchmark release.
+# benchmark_version uses vMAJOR.MINOR.PATCH. Explicit inventory or extra vars override this default.
+# Preserve valid positive observed values at or below this ceiling.
+rhel9stig_pass_max_days: >-
+  {{ 180 if (benchmark_version | regex_replace('^v', '')) is
+     ansible.builtin.version('2.10.0', '>=', version_type='semver') else 60 }}
 
 # Days after password expiry before the account is disabled. 35 or less.
 rhel9stig_user_inactive_days: '35'  # 35 or less is compliant

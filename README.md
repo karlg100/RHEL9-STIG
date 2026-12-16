@@ -180,6 +180,33 @@ default                    : ok=270  changed=23   unreachable=0    failed=0    s
 
 This role is designed that the end user should not have to edit the tasks themselves. All customizing should be done via the defaults/main/main.yml file or with extra vars within the project, job, workflow, etc.
 
+### Maximum password lifetime
+
+`rhel9stig_pass_max_days` controls the maximum password age used by `RHEL-09-411010`
+(`/etc/login.defs`) and `RHEL-09-411015` (existing accounts), and is exported to the audit
+configuration as `rhel9stig_pass.max_days`. Its default follows the role's declared
+`benchmark_version` (`vMAJOR.MINOR.PATCH`): 60 days before `v2.10.0`, and 180 days for
+`v2.10.0` and later. DISA raised the maximum from 60 to 180 in
+[RHEL 9 STIG V2R10](https://dl.dod.cyber.mil/wp-content/uploads/stigs/zip/U_RHEL_9_V2R10_STIG.zip).
+A shorter configured lifetime remains compliant with the V2R10 maximum. Re-check this
+fallback against the official requirements when adding support for a newer release.
+
+Set the existing variable in inventory, group/host variables, or extra vars to select a
+different policy; for example, `rhel9stig_pass_max_days: 60` retains a stricter 60-day
+policy. Normal Ansible variable precedence applies. Values above the selected benchmark's
+maximum do not satisfy that benchmark. Changes to existing accounts still require
+`rhel9stig_disruption_high: true`; the rule and category switches are unchanged.
+
+This setting does not upgrade the rest of the role to a newer STIG release. Use the
+benchmark version supported by the role revision, and do not override `benchmark_version`
+solely to change password age. Use `rhel9stig_pass_max_days` for that policy override.
+The external audit benchmark evaluates its own release's requirements; exporting a
+policy override does not change those official limits.
+
+The configured password maximum is a ceiling. An existing positive `PASS_MAX_DAYS` value at or below it is preserved byte-for-byte, and each applicable existing account is evaluated independently. For example, a 180-day ceiling preserves a 60-day account-creation default and a separate 90-day account. Native octal and hexadecimal login.defs values are interpreted before comparison. Missing directives and supported unlimited values are restricted to the selected ceiling.
+
+Zero-day policy is never raised automatically: it can force immediate expiration. Ambiguous duplicate directives, malformed values, unsupported native integer overflow and unsafe applicable shadow records stop the affected control with a diagnostic before its writes. The selected ceiling must be a canonical positive decimal integer no greater than 2147483647. Explicit inputs are not rewritten, and the original account exclusions and disruption gates remain in effect.
+
 ## Tags
 
 There are many tags available for added control precision. Each control has its own set of tags noting what level, what OS element it relates to, whether it's a patch or audit, and the rule number. Additionally, NIST references follow a specific conversion format for consistency and clarity.

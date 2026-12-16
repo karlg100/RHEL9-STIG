@@ -1,6 +1,6 @@
 ---
 
-- name: "MEDIUM | RHEL-09-411010 | PATCH | RHEL 9 user account passwords for new users or password changes must have a 60-day maximum password lifetime restriction in /etc/login.defs."
+- name: MEDIUM | RHEL-09-411010 | PATCH | Configure the default maximum password lifetime in /etc/login.defs.
   when: rhel_09_411010
   tags:
     - RHEL-09-411010
@@ -10,12 +10,64 @@
     - SV-258041r1038967_rule
     - V-258041
     - NIST800-53R4_IA-5
-  ansible.builtin.lineinfile:
-    path: /etc/login.defs
-    regexp: '^PASS_MAX_DAYS'
-    line: "PASS_MAX_DAYS {{ rhel9stig_pass_max_days }}"
+  vars:
+    _rhel9stig_max_age_line_feed: "\n"
+    _rhel9stig_max_age_lines: '{{ (_rhel9stig_max_age_read.content | b64decode).split(_rhel9stig_max_age_line_feed) | select(''match'', ''^\s*PASS_MAX_DAYS'') | list }}'
+    _rhel9stig_max_age_token: '{{ (_rhel9stig_max_age_lines | first | default('''')) | regex_replace(''^[ \t]*PASS_MAX_DAYS[ \t]*'', '''') | regex_replace(''[ \t\r]+$'', '''') }}'
+    _rhel9stig_max_age_value: '{{ (_rhel9stig_max_age_token | int(base=16)) if (_rhel9stig_max_age_token is match(''^[+]?0[xX]'')) else ((_rhel9stig_max_age_token | int(base=8)) if (_rhel9stig_max_age_token is match(''^[+]?0[0-7]*$'')) else (_rhel9stig_max_age_token | int(base=10))) }}'
+    _rhel9stig_max_age_nul: "\0"
+  block:
+    - name: Validate the selected maximum password-age ceiling
+      ansible.builtin.assert:
+        that:
+          - (rhel9stig_pass_max_days | string) is match('^[1-9][0-9]*$')
+          - (rhel9stig_pass_max_days | string) == (rhel9stig_pass_max_days | int | string)
+          - rhel9stig_pass_max_days | int <= 2147483647
+        fail_msg: rhel9stig_pass_max_days must be a positive canonical decimal integer no greater than 2147483647. No password-age file change was made.
+        quiet: true
+    - name: Read the current maximum password-age setting
+      ansible.builtin.slurp:
+        src: /etc/login.defs
+      register: _rhel9stig_max_age_read
+    - name: Reject NUL bytes before interpreting the password-age file
+      ansible.builtin.assert:
+        that:
+          - _rhel9stig_max_age_nul not in (_rhel9stig_max_age_read.content | b64decode)
+        fail_msg: A NUL byte was found in /etc/login.defs. Native parsing is ambiguous; no file change was made.
+        quiet: true
+    - name: Require one unambiguous active maximum password-age directive
+      ansible.builtin.assert:
+        that:
+          - _rhel9stig_max_age_lines | length <= 1
+        fail_msg: Multiple active PASS_MAX_DAYS directives were found in /etc/login.defs. Resolve the ambiguity before applying the ceiling; no file change was made.
+        quiet: true
+    - name: Require a supported native maximum password-age value
+      ansible.builtin.assert:
+        that:
+          - (_rhel9stig_max_age_lines | length == 0) or ((_rhel9stig_max_age_lines | first) is match('^[ \t]*PASS_MAX_DAYS[ \t]+(?:-1|[+]?(?:0[xX][0-9a-fA-F]+|0[0-7]*|[1-9][0-9]*))[ \t\r]*$'))
+        fail_msg: PASS_MAX_DAYS must contain one native integer token or exact -1. Empty, malformed, inline-comment and unsupported negative values require review; no file change was made.
+        quiet: true
+    - name: Reject maximum password-age values outside the native integer range
+      ansible.builtin.assert:
+        that:
+          - (_rhel9stig_max_age_lines | length == 0) or (_rhel9stig_max_age_value | int <= 2147483647)
+        fail_msg: PASS_MAX_DAYS exceeds the native integer range (2147483647). It cannot be safely interpreted; no file change was made.
+        quiet: true
+    - name: Preserve the special zero-day password-age policy for manual review
+      ansible.builtin.assert:
+        that:
+          - (_rhel9stig_max_age_lines | length == 0) or (_rhel9stig_max_age_value | int != 0)
+        fail_msg: PASS_MAX_DAYS resolves to zero, which can force password expiry. Refusing to increase this special policy; no file change was made.
+        quiet: true
+    - name: Set a missing or excessive maximum password age without raising a shorter policy
+      ansible.builtin.lineinfile:
+        path: /etc/login.defs
+        regexp: ^[ \t]*PASS_MAX_DAYS(?:[ \t].*|$)
+        line: PASS_MAX_DAYS {{ rhel9stig_pass_max_days }}
+      when:
+        - (_rhel9stig_max_age_lines | length == 0) or (_rhel9stig_max_age_value | int == -1) or (_rhel9stig_max_age_value | int > rhel9stig_pass_max_days | int)
 
-- name: "MEDIUM | RHEL-09-411015 | PATCH | RHEL 9 user account passwords must have a 60-day maximum password lifetime restriction."
+- name: MEDIUM | RHEL-09-411015 | PATCH | Configure the maximum password lifetime for existing user accounts.
   when: rhel_09_411015
   tags:
     - RHEL-09-411015
@@ -26,33 +78,60 @@
     - V-258042
     - NIST800-53R4_IA-5
   block:
-    - name: "MEDIUM | RHEL-09-411015 | AUDIT | RHEL 9 user account passwords must have a 60-day maximum password lifetime restriction."
-      ansible.builtin.command: "awk -F: '$1 !~ /^root$/ && $2 !~ /^[!*]/ && $5 > {{ rhel9stig_pass_max_days }} {print $1}' /etc/shadow"
+    - name: Validate the selected maximum password-age ceiling
+      ansible.builtin.assert:
+        that:
+          - (rhel9stig_pass_max_days | string) is match('^[1-9][0-9]*$')
+          - rhel9stig_pass_max_days | int <= 2147483647
+          - (rhel9stig_pass_max_days | string) == (rhel9stig_pass_max_days | int | string)
+        fail_msg: rhel9stig_pass_max_days must be a positive canonical decimal integer no greater than 2147483647. No password-age file change was made.
+        quiet: true
+    - name: MEDIUM | RHEL-09-411015 | AUDIT | Validate applicable account ages before any account changes.
+      ansible.builtin.command:
+        argv:
+          - awk
+          - '-F:'
+          - -v
+          - excluded_user={{ rhel9stig_playbook_user }}
+          - "function invalid() { bad = 1 }\nfunction valid_positive(value, digits) {\n    if (value !~ /^[+]?[0-9]+$/) return 0\n    digits = value\n    sub(/^[+]/, \"\", digits)\n    sub(/^0+/, \"\", digits)\n    if (digits == \"\") return 0\n    if (length(digits) > 10 || (length(digits) == 10 && (\"x\" digits) > \"x2147483647\")) return 0\n    return 1\n}\n{\n    identities[$1]++\n    if ($1 ~ /^root$/ || $2 ~ /^[!*]/ || (excluded_user != \"\" && $1 == excluded_user)) next\n    applicable[$1] = 1\n    if (NF != 9) { invalid(); next }\n    if ($5 == \"\" || $5 == \"-1\") next\n    if (!valid_positive($5)) { invalid(); next }\n}\nEND {\n    for (name in applicable) if (identities[name] > 1) invalid()\n    if (bad) exit 2\n}"
+          - /etc/shadow
+      changed_when: false
+      check_mode: false
+      failed_when: false
+      no_log: true
+      register: _rhel9stig_shadow_max_age_validation
+      when: rhel9stig_disruption_high
+    - name: Require unambiguous applicable account maximum ages before changing any account
+      when: rhel9stig_disruption_high
+      ansible.builtin.assert:
+        that:
+          - _rhel9stig_shadow_max_age_validation.rc == 0
+        fail_msg: Applicable account ages are zero, malformed, out of native range, duplicated, or could not be read. Resolve these special states before applying the ceiling; no account maximum or password-change date was changed by this control.
+        quiet: true
+    - name: MEDIUM | RHEL-09-411015 | AUDIT | Configure the maximum password lifetime for existing user accounts.
+      ansible.builtin.command: 'awk -F: ''$1 !~ /^root$/ && $2 !~ /^[!*]/ && ($5 == "" || $5 == "-1" || $5 > {{ rhel9stig_pass_max_days }}) {print $1}'' /etc/shadow'
       changed_when: false
       check_mode: false
       failed_when: discovered_users_passwd_max.rc not in [ 0, 1 ]
       no_log: true
       register: discovered_users_passwd_max
-
-    - name: "MEDIUM | RHEL-09-411015 | PATCH | RHEL 9 user account passwords must have a 60-day maximum password lifetime restriction."
+    - name: MEDIUM | RHEL-09-411015 | PATCH | Configure the maximum password lifetime for existing user accounts.
       when:
         - rhel9stig_disruption_high
         - discovered_users_passwd_max is defined
         - discovered_users_passwd_max.stdout | length > 0
         - item != rhel9stig_playbook_user
-      ansible.builtin.command: "passwd -x {{ rhel9stig_pass_max_days }} {{ item }}"
+      ansible.builtin.command: passwd -x {{ rhel9stig_pass_max_days }} {{ item }}
       changed_when: true
-      loop: "{{ discovered_users_passwd_max.stdout_lines }}"
-
-    - name: "MEDIUM | RHEL-09-411015 | WARN | RHEL 9 user account passwords must have a 60-day maximum password lifetime restriction."
+      loop: '{{ discovered_users_passwd_max.stdout_lines }}'
+    - name: MEDIUM | RHEL-09-411015 | WARN | Configure the maximum password lifetime for existing user accounts.
       when:
         - not rhel9stig_disruption_high or (rhel9stig_playbook_user in prelim_interactive_users.stdout_lines)
         - discovered_users_passwd_max is defined
         - discovered_users_passwd_max.stdout | length > 0
       ansible.builtin.debug:
-        msg: "Warning!! The following users do not match maximum password life {{ discovered_users_passwd_max.stdout_lines }}"
-
-    - name: "MEDIUM | RHEL-09-411015 | WARN | RHEL 9 user account passwords must have a 60-day maximum password lifetime restriction.| Warning Count"
+        msg: Warning!! The following users do not match maximum password life {{ discovered_users_passwd_max.stdout_lines }}
+    - name: MEDIUM | RHEL-09-411015 | WARN | Configure the maximum password lifetime for existing user accounts.| Warning Count
       when:
         - not rhel9stig_disruption_high
         - discovered_users_passwd_max is defined
@@ -60,7 +139,7 @@
       ansible.builtin.import_tasks:
         file: warning_facts.yml
       vars:
-        warn_control_id: "MEDIUM | RHEL-09-411015"
+        warn_control_id: MEDIUM | RHEL-09-411015
 
 - name: "MEDIUM | RHEL-09-411020 | PATCH | All RHEL 9 local interactive user accounts must be assigned a home directory upon creation."
   when: rhel_09_411020
