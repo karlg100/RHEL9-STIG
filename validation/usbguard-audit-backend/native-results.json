@@ -1,0 +1,857 @@
+{
+  "environment": {
+    "guest": "AlmaLinux 9.9 aarch64, isolated QEMU/HVF VM",
+    "kernel": "5.14.0-741.27.1.el9_9.aarch64",
+    "usbguard": "1.1.4-2.el9.aarch64",
+    "audit": "3.1.5-9.el9",
+    "systemd": "252-79.el9_9.1.alma.1",
+    "target_python": "3.9.25-16.el9_9",
+    "ansible_core": "2.19.4",
+    "controller_python": "3.13",
+    "selinux": "Enforcing",
+    "devices": "Emulated xHCI controller and USB keyboard; no physical USB passthrough"
+  },
+  "passed_cases": 40,
+  "cases": [
+    {
+      "provider": "mp8",
+      "case": "running-disabled-activation",
+      "assertions_passed": true,
+      "ansible_rc": 0,
+      "changed_task_count": 2,
+      "selected_playbook_sha256": "891706c8abac0f09fecd467241ba3d7fc9f72fa53fcbd8d011cb0f74a49572a5",
+      "file_content_changed": true,
+      "daemon_pid_changed": true,
+      "service_before": {
+        "ActiveState": "active",
+        "UnitFileState": "disabled"
+      },
+      "service_after": {
+        "ActiveState": "active",
+        "UnitFileState": "disabled"
+      },
+      "ownership_mode_preserved": true,
+      "new_linux_audit_user_device_records": 2,
+      "file_audit_growth_bytes": 0
+    },
+    {
+      "provider": "mp8",
+      "case": "idempotent-rerun",
+      "assertions_passed": true,
+      "ansible_rc": 0,
+      "changed_task_count": 0,
+      "selected_playbook_sha256": "891706c8abac0f09fecd467241ba3d7fc9f72fa53fcbd8d011cb0f74a49572a5",
+      "file_content_changed": false,
+      "daemon_pid_changed": false,
+      "service_before": {
+        "ActiveState": "active",
+        "UnitFileState": "disabled"
+      },
+      "service_after": {
+        "ActiveState": "active",
+        "UnitFileState": "disabled"
+      },
+      "ownership_mode_preserved": true,
+      "new_linux_audit_user_device_records": null,
+      "file_audit_growth_bytes": null
+    },
+    {
+      "provider": "mp8",
+      "case": "stopped-disabled-preserved",
+      "assertions_passed": true,
+      "ansible_rc": 0,
+      "changed_task_count": 1,
+      "selected_playbook_sha256": "891706c8abac0f09fecd467241ba3d7fc9f72fa53fcbd8d011cb0f74a49572a5",
+      "file_content_changed": true,
+      "daemon_pid_changed": false,
+      "service_before": {
+        "ActiveState": "inactive",
+        "UnitFileState": "disabled"
+      },
+      "service_after": {
+        "ActiveState": "inactive",
+        "UnitFileState": "disabled"
+      },
+      "ownership_mode_preserved": true,
+      "new_linux_audit_user_device_records": null,
+      "file_audit_growth_bytes": null
+    },
+    {
+      "provider": "mp9",
+      "case": "baseline-stale-backend",
+      "assertions_passed": true,
+      "ansible_rc": 0,
+      "changed_task_count": 1,
+      "selected_playbook_sha256": "14d9c393bf6eedcb82f626938216cf26f00cf08cab0c0f422823b712d13cbf2d",
+      "file_content_changed": true,
+      "daemon_pid_changed": false,
+      "service_before": {
+        "ActiveState": "active",
+        "UnitFileState": "disabled"
+      },
+      "service_after": {
+        "ActiveState": "active",
+        "UnitFileState": "disabled"
+      },
+      "ownership_mode_preserved": true,
+      "new_linux_audit_user_device_records": 0,
+      "file_audit_growth_bytes": 855
+    },
+    {
+      "provider": "mp9",
+      "case": "running-disabled-activation",
+      "assertions_passed": true,
+      "ansible_rc": 0,
+      "changed_task_count": 2,
+      "selected_playbook_sha256": "3dc42063ab68f1d8dcbe678510e3ad5c04691a285207e524c5fa0d1546fd98ed",
+      "file_content_changed": true,
+      "daemon_pid_changed": true,
+      "service_before": {
+        "ActiveState": "active",
+        "UnitFileState": "disabled"
+      },
+      "service_after": {
+        "ActiveState": "active",
+        "UnitFileState": "disabled"
+      },
+      "ownership_mode_preserved": true,
+      "new_linux_audit_user_device_records": 2,
+      "file_audit_growth_bytes": 0
+    },
+    {
+      "provider": "mp9",
+      "case": "idempotent-rerun",
+      "assertions_passed": true,
+      "ansible_rc": 0,
+      "changed_task_count": 0,
+      "selected_playbook_sha256": "3dc42063ab68f1d8dcbe678510e3ad5c04691a285207e524c5fa0d1546fd98ed",
+      "file_content_changed": false,
+      "daemon_pid_changed": false,
+      "service_before": {
+        "ActiveState": "active",
+        "UnitFileState": "disabled"
+      },
+      "service_after": {
+        "ActiveState": "active",
+        "UnitFileState": "disabled"
+      },
+      "ownership_mode_preserved": true,
+      "new_linux_audit_user_device_records": null,
+      "file_audit_growth_bytes": null
+    },
+    {
+      "provider": "mp9",
+      "case": "initial-canonical-middle",
+      "assertions_passed": true,
+      "ansible_rc": 0,
+      "changed_task_count": 0,
+      "selected_playbook_sha256": "3dc42063ab68f1d8dcbe678510e3ad5c04691a285207e524c5fa0d1546fd98ed",
+      "file_content_changed": false,
+      "daemon_pid_changed": false,
+      "service_before": {
+        "ActiveState": "active",
+        "UnitFileState": "disabled"
+      },
+      "service_after": {
+        "ActiveState": "active",
+        "UnitFileState": "disabled"
+      },
+      "ownership_mode_preserved": true,
+      "new_linux_audit_user_device_records": null,
+      "file_audit_growth_bytes": null
+    },
+    {
+      "provider": "mp9",
+      "case": "ascii-whitespace-compliant",
+      "assertions_passed": true,
+      "ansible_rc": 0,
+      "changed_task_count": 1,
+      "selected_playbook_sha256": "3dc42063ab68f1d8dcbe678510e3ad5c04691a285207e524c5fa0d1546fd98ed",
+      "file_content_changed": true,
+      "daemon_pid_changed": false,
+      "service_before": {
+        "ActiveState": "active",
+        "UnitFileState": "disabled"
+      },
+      "service_after": {
+        "ActiveState": "active",
+        "UnitFileState": "disabled"
+      },
+      "ownership_mode_preserved": true,
+      "new_linux_audit_user_device_records": null,
+      "file_audit_growth_bytes": null
+    },
+    {
+      "provider": "mp9",
+      "case": "compliant-crlf-no-final-newline",
+      "assertions_passed": true,
+      "ansible_rc": 0,
+      "changed_task_count": 1,
+      "selected_playbook_sha256": "3dc42063ab68f1d8dcbe678510e3ad5c04691a285207e524c5fa0d1546fd98ed",
+      "file_content_changed": true,
+      "daemon_pid_changed": false,
+      "service_before": {
+        "ActiveState": "active",
+        "UnitFileState": "disabled"
+      },
+      "service_after": {
+        "ActiveState": "active",
+        "UnitFileState": "disabled"
+      },
+      "ownership_mode_preserved": true,
+      "new_linux_audit_user_device_records": null,
+      "file_audit_growth_bytes": null
+    },
+    {
+      "provider": "mp9",
+      "case": "extended-whitespace-duplicate",
+      "assertions_passed": true,
+      "ansible_rc": 0,
+      "changed_task_count": 2,
+      "selected_playbook_sha256": "3dc42063ab68f1d8dcbe678510e3ad5c04691a285207e524c5fa0d1546fd98ed",
+      "file_content_changed": true,
+      "daemon_pid_changed": true,
+      "service_before": {
+        "ActiveState": "active",
+        "UnitFileState": "disabled"
+      },
+      "service_after": {
+        "ActiveState": "active",
+        "UnitFileState": "disabled"
+      },
+      "ownership_mode_preserved": true,
+      "new_linux_audit_user_device_records": 2,
+      "file_audit_growth_bytes": 0
+    },
+    {
+      "provider": "mp9",
+      "case": "running-enabled-preserved",
+      "assertions_passed": true,
+      "ansible_rc": 0,
+      "changed_task_count": 2,
+      "selected_playbook_sha256": "3dc42063ab68f1d8dcbe678510e3ad5c04691a285207e524c5fa0d1546fd98ed",
+      "file_content_changed": true,
+      "daemon_pid_changed": true,
+      "service_before": {
+        "ActiveState": "active",
+        "UnitFileState": "enabled"
+      },
+      "service_after": {
+        "ActiveState": "active",
+        "UnitFileState": "enabled"
+      },
+      "ownership_mode_preserved": true,
+      "new_linux_audit_user_device_records": 2,
+      "file_audit_growth_bytes": 0
+    },
+    {
+      "provider": "mp9",
+      "case": "stopped-disabled-preserved",
+      "assertions_passed": true,
+      "ansible_rc": 0,
+      "changed_task_count": 1,
+      "selected_playbook_sha256": "3dc42063ab68f1d8dcbe678510e3ad5c04691a285207e524c5fa0d1546fd98ed",
+      "file_content_changed": true,
+      "daemon_pid_changed": false,
+      "service_before": {
+        "ActiveState": "inactive",
+        "UnitFileState": "disabled"
+      },
+      "service_after": {
+        "ActiveState": "inactive",
+        "UnitFileState": "disabled"
+      },
+      "ownership_mode_preserved": true,
+      "new_linux_audit_user_device_records": null,
+      "file_audit_growth_bytes": null
+    },
+    {
+      "provider": "mp9",
+      "case": "stopped-enabled-preserved",
+      "assertions_passed": true,
+      "ansible_rc": 0,
+      "changed_task_count": 1,
+      "selected_playbook_sha256": "3dc42063ab68f1d8dcbe678510e3ad5c04691a285207e524c5fa0d1546fd98ed",
+      "file_content_changed": true,
+      "daemon_pid_changed": false,
+      "service_before": {
+        "ActiveState": "inactive",
+        "UnitFileState": "enabled"
+      },
+      "service_after": {
+        "ActiveState": "inactive",
+        "UnitFileState": "enabled"
+      },
+      "ownership_mode_preserved": true,
+      "new_linux_audit_user_device_records": null,
+      "file_audit_growth_bytes": null
+    },
+    {
+      "provider": "mp9",
+      "case": "stopped-masked-preserved",
+      "assertions_passed": true,
+      "ansible_rc": 0,
+      "changed_task_count": 1,
+      "selected_playbook_sha256": "3dc42063ab68f1d8dcbe678510e3ad5c04691a285207e524c5fa0d1546fd98ed",
+      "file_content_changed": true,
+      "daemon_pid_changed": false,
+      "service_before": {
+        "ActiveState": "inactive",
+        "UnitFileState": "masked"
+      },
+      "service_after": {
+        "ActiveState": "inactive",
+        "UnitFileState": "masked"
+      },
+      "ownership_mode_preserved": true,
+      "new_linux_audit_user_device_records": null,
+      "file_audit_growth_bytes": null
+    },
+    {
+      "provider": "mp9",
+      "case": "running-masked-preserved",
+      "assertions_passed": true,
+      "ansible_rc": 0,
+      "changed_task_count": 1,
+      "selected_playbook_sha256": "3dc42063ab68f1d8dcbe678510e3ad5c04691a285207e524c5fa0d1546fd98ed",
+      "file_content_changed": true,
+      "daemon_pid_changed": false,
+      "service_before": {
+        "ActiveState": "active",
+        "UnitFileState": "masked"
+      },
+      "service_after": {
+        "ActiveState": "active",
+        "UnitFileState": "masked"
+      },
+      "ownership_mode_preserved": true,
+      "new_linux_audit_user_device_records": null,
+      "file_audit_growth_bytes": null
+    },
+    {
+      "provider": "mp9",
+      "case": "check-mode-active",
+      "assertions_passed": true,
+      "ansible_rc": 0,
+      "changed_task_count": 1,
+      "selected_playbook_sha256": "3dc42063ab68f1d8dcbe678510e3ad5c04691a285207e524c5fa0d1546fd98ed",
+      "file_content_changed": false,
+      "daemon_pid_changed": false,
+      "service_before": {
+        "ActiveState": "active",
+        "UnitFileState": "disabled"
+      },
+      "service_after": {
+        "ActiveState": "active",
+        "UnitFileState": "disabled"
+      },
+      "ownership_mode_preserved": true,
+      "new_linux_audit_user_device_records": null,
+      "file_audit_growth_bytes": null
+    },
+    {
+      "provider": "mp9",
+      "case": "relative-symlink-preserved",
+      "assertions_passed": true,
+      "ansible_rc": 0,
+      "changed_task_count": 1,
+      "selected_playbook_sha256": "3dc42063ab68f1d8dcbe678510e3ad5c04691a285207e524c5fa0d1546fd98ed",
+      "file_content_changed": true,
+      "daemon_pid_changed": false,
+      "service_before": {
+        "ActiveState": "inactive",
+        "UnitFileState": "disabled"
+      },
+      "service_after": {
+        "ActiveState": "inactive",
+        "UnitFileState": "disabled"
+      },
+      "ownership_mode_preserved": true,
+      "new_linux_audit_user_device_records": null,
+      "file_audit_growth_bytes": null
+    },
+    {
+      "provider": "mp9",
+      "case": "missing-config-skipped",
+      "assertions_passed": true,
+      "ansible_rc": 0,
+      "changed_task_count": 0,
+      "selected_playbook_sha256": "3dc42063ab68f1d8dcbe678510e3ad5c04691a285207e524c5fa0d1546fd98ed",
+      "file_content_changed": false,
+      "daemon_pid_changed": false,
+      "service_before": {
+        "ActiveState": "inactive",
+        "UnitFileState": "disabled"
+      },
+      "service_after": {
+        "ActiveState": "inactive",
+        "UnitFileState": "disabled"
+      },
+      "ownership_mode_preserved": true,
+      "new_linux_audit_user_device_records": null,
+      "file_audit_growth_bytes": null
+    },
+    {
+      "provider": "mp9",
+      "case": "native-restart-failure-rollback",
+      "assertions_passed": true,
+      "ansible_rc": 2,
+      "changed_task_count": 2,
+      "selected_playbook_sha256": "3dc42063ab68f1d8dcbe678510e3ad5c04691a285207e524c5fa0d1546fd98ed",
+      "file_content_changed": false,
+      "daemon_pid_changed": true,
+      "service_before": {
+        "ActiveState": "active",
+        "UnitFileState": "disabled"
+      },
+      "service_after": {
+        "ActiveState": "failed",
+        "UnitFileState": "disabled"
+      },
+      "ownership_mode_preserved": true,
+      "new_linux_audit_user_device_records": null,
+      "file_audit_growth_bytes": null
+    },
+    {
+      "provider": "mp9",
+      "case": "operator-recovery-and-retry",
+      "assertions_passed": true,
+      "ansible_rc": 0,
+      "changed_task_count": 2,
+      "selected_playbook_sha256": "3dc42063ab68f1d8dcbe678510e3ad5c04691a285207e524c5fa0d1546fd98ed",
+      "file_content_changed": true,
+      "daemon_pid_changed": true,
+      "service_before": {
+        "ActiveState": "active",
+        "UnitFileState": "disabled"
+      },
+      "service_after": {
+        "ActiveState": "active",
+        "UnitFileState": "disabled"
+      },
+      "ownership_mode_preserved": true,
+      "new_linux_audit_user_device_records": 2,
+      "file_audit_growth_bytes": 0
+    },
+    {
+      "provider": "mp10",
+      "case": "running-disabled-activation",
+      "assertions_passed": true,
+      "ansible_rc": 0,
+      "changed_task_count": 2,
+      "selected_playbook_sha256": "b484b9baf9823f7a6e5ba473a62d988b9f7b3e7800e8a5c3af52eac29528ac46",
+      "file_content_changed": true,
+      "daemon_pid_changed": true,
+      "service_before": {
+        "ActiveState": "active",
+        "UnitFileState": "disabled"
+      },
+      "service_after": {
+        "ActiveState": "active",
+        "UnitFileState": "disabled"
+      },
+      "ownership_mode_preserved": true,
+      "new_linux_audit_user_device_records": 2,
+      "file_audit_growth_bytes": 0
+    },
+    {
+      "provider": "mp10",
+      "case": "idempotent-rerun",
+      "assertions_passed": true,
+      "ansible_rc": 0,
+      "changed_task_count": 0,
+      "selected_playbook_sha256": "b484b9baf9823f7a6e5ba473a62d988b9f7b3e7800e8a5c3af52eac29528ac46",
+      "file_content_changed": false,
+      "daemon_pid_changed": false,
+      "service_before": {
+        "ActiveState": "active",
+        "UnitFileState": "disabled"
+      },
+      "service_after": {
+        "ActiveState": "active",
+        "UnitFileState": "disabled"
+      },
+      "ownership_mode_preserved": true,
+      "new_linux_audit_user_device_records": null,
+      "file_audit_growth_bytes": null
+    },
+    {
+      "provider": "mp10",
+      "case": "stopped-disabled-preserved",
+      "assertions_passed": true,
+      "ansible_rc": 0,
+      "changed_task_count": 1,
+      "selected_playbook_sha256": "b484b9baf9823f7a6e5ba473a62d988b9f7b3e7800e8a5c3af52eac29528ac46",
+      "file_content_changed": true,
+      "daemon_pid_changed": false,
+      "service_before": {
+        "ActiveState": "inactive",
+        "UnitFileState": "disabled"
+      },
+      "service_after": {
+        "ActiveState": "inactive",
+        "UnitFileState": "disabled"
+      },
+      "ownership_mode_preserved": true,
+      "new_linux_audit_user_device_records": null,
+      "file_audit_growth_bytes": null
+    },
+    {
+      "provider": "rho9",
+      "case": "baseline-stale-backend",
+      "assertions_passed": true,
+      "ansible_rc": 0,
+      "changed_task_count": 1,
+      "selected_playbook_sha256": "0c837efdfa4c27a3df77ab7df9a6433833f451036bc89977d2f548b4890dbacc",
+      "file_content_changed": true,
+      "daemon_pid_changed": false,
+      "service_before": {
+        "ActiveState": "active",
+        "UnitFileState": "disabled"
+      },
+      "service_after": {
+        "ActiveState": "active",
+        "UnitFileState": "disabled"
+      },
+      "ownership_mode_preserved": true,
+      "new_linux_audit_user_device_records": 0,
+      "file_audit_growth_bytes": 855
+    },
+    {
+      "provider": "rho9",
+      "case": "running-disabled-activation",
+      "assertions_passed": true,
+      "ansible_rc": 0,
+      "changed_task_count": 2,
+      "selected_playbook_sha256": "e9abb8dc6cc5e347890247af4991818e0021e4b162c1e9d721236da03fe0f31a",
+      "file_content_changed": true,
+      "daemon_pid_changed": true,
+      "service_before": {
+        "ActiveState": "active",
+        "UnitFileState": "disabled"
+      },
+      "service_after": {
+        "ActiveState": "active",
+        "UnitFileState": "disabled"
+      },
+      "ownership_mode_preserved": true,
+      "new_linux_audit_user_device_records": 2,
+      "file_audit_growth_bytes": 0
+    },
+    {
+      "provider": "rho9",
+      "case": "idempotent-rerun",
+      "assertions_passed": true,
+      "ansible_rc": 0,
+      "changed_task_count": 0,
+      "selected_playbook_sha256": "e9abb8dc6cc5e347890247af4991818e0021e4b162c1e9d721236da03fe0f31a",
+      "file_content_changed": false,
+      "daemon_pid_changed": false,
+      "service_before": {
+        "ActiveState": "active",
+        "UnitFileState": "disabled"
+      },
+      "service_after": {
+        "ActiveState": "active",
+        "UnitFileState": "disabled"
+      },
+      "ownership_mode_preserved": true,
+      "new_linux_audit_user_device_records": null,
+      "file_audit_growth_bytes": null
+    },
+    {
+      "provider": "rho9",
+      "case": "initial-canonical-middle",
+      "assertions_passed": true,
+      "ansible_rc": 0,
+      "changed_task_count": 0,
+      "selected_playbook_sha256": "e9abb8dc6cc5e347890247af4991818e0021e4b162c1e9d721236da03fe0f31a",
+      "file_content_changed": false,
+      "daemon_pid_changed": false,
+      "service_before": {
+        "ActiveState": "active",
+        "UnitFileState": "disabled"
+      },
+      "service_after": {
+        "ActiveState": "active",
+        "UnitFileState": "disabled"
+      },
+      "ownership_mode_preserved": true,
+      "new_linux_audit_user_device_records": null,
+      "file_audit_growth_bytes": null
+    },
+    {
+      "provider": "rho9",
+      "case": "ascii-whitespace-compliant",
+      "assertions_passed": true,
+      "ansible_rc": 0,
+      "changed_task_count": 1,
+      "selected_playbook_sha256": "e9abb8dc6cc5e347890247af4991818e0021e4b162c1e9d721236da03fe0f31a",
+      "file_content_changed": true,
+      "daemon_pid_changed": false,
+      "service_before": {
+        "ActiveState": "active",
+        "UnitFileState": "disabled"
+      },
+      "service_after": {
+        "ActiveState": "active",
+        "UnitFileState": "disabled"
+      },
+      "ownership_mode_preserved": true,
+      "new_linux_audit_user_device_records": null,
+      "file_audit_growth_bytes": null
+    },
+    {
+      "provider": "rho9",
+      "case": "compliant-crlf-no-final-newline",
+      "assertions_passed": true,
+      "ansible_rc": 0,
+      "changed_task_count": 1,
+      "selected_playbook_sha256": "e9abb8dc6cc5e347890247af4991818e0021e4b162c1e9d721236da03fe0f31a",
+      "file_content_changed": true,
+      "daemon_pid_changed": false,
+      "service_before": {
+        "ActiveState": "active",
+        "UnitFileState": "disabled"
+      },
+      "service_after": {
+        "ActiveState": "active",
+        "UnitFileState": "disabled"
+      },
+      "ownership_mode_preserved": true,
+      "new_linux_audit_user_device_records": null,
+      "file_audit_growth_bytes": null
+    },
+    {
+      "provider": "rho9",
+      "case": "extended-whitespace-duplicate",
+      "assertions_passed": true,
+      "ansible_rc": 0,
+      "changed_task_count": 2,
+      "selected_playbook_sha256": "e9abb8dc6cc5e347890247af4991818e0021e4b162c1e9d721236da03fe0f31a",
+      "file_content_changed": true,
+      "daemon_pid_changed": true,
+      "service_before": {
+        "ActiveState": "active",
+        "UnitFileState": "disabled"
+      },
+      "service_after": {
+        "ActiveState": "active",
+        "UnitFileState": "disabled"
+      },
+      "ownership_mode_preserved": true,
+      "new_linux_audit_user_device_records": 2,
+      "file_audit_growth_bytes": 0
+    },
+    {
+      "provider": "rho9",
+      "case": "running-enabled-preserved",
+      "assertions_passed": true,
+      "ansible_rc": 0,
+      "changed_task_count": 2,
+      "selected_playbook_sha256": "e9abb8dc6cc5e347890247af4991818e0021e4b162c1e9d721236da03fe0f31a",
+      "file_content_changed": true,
+      "daemon_pid_changed": true,
+      "service_before": {
+        "ActiveState": "active",
+        "UnitFileState": "enabled"
+      },
+      "service_after": {
+        "ActiveState": "active",
+        "UnitFileState": "enabled"
+      },
+      "ownership_mode_preserved": true,
+      "new_linux_audit_user_device_records": 2,
+      "file_audit_growth_bytes": 0
+    },
+    {
+      "provider": "rho9",
+      "case": "stopped-disabled-preserved",
+      "assertions_passed": true,
+      "ansible_rc": 0,
+      "changed_task_count": 1,
+      "selected_playbook_sha256": "e9abb8dc6cc5e347890247af4991818e0021e4b162c1e9d721236da03fe0f31a",
+      "file_content_changed": true,
+      "daemon_pid_changed": false,
+      "service_before": {
+        "ActiveState": "inactive",
+        "UnitFileState": "disabled"
+      },
+      "service_after": {
+        "ActiveState": "inactive",
+        "UnitFileState": "disabled"
+      },
+      "ownership_mode_preserved": true,
+      "new_linux_audit_user_device_records": null,
+      "file_audit_growth_bytes": null
+    },
+    {
+      "provider": "rho9",
+      "case": "stopped-enabled-preserved",
+      "assertions_passed": true,
+      "ansible_rc": 0,
+      "changed_task_count": 1,
+      "selected_playbook_sha256": "e9abb8dc6cc5e347890247af4991818e0021e4b162c1e9d721236da03fe0f31a",
+      "file_content_changed": true,
+      "daemon_pid_changed": false,
+      "service_before": {
+        "ActiveState": "inactive",
+        "UnitFileState": "enabled"
+      },
+      "service_after": {
+        "ActiveState": "inactive",
+        "UnitFileState": "enabled"
+      },
+      "ownership_mode_preserved": true,
+      "new_linux_audit_user_device_records": null,
+      "file_audit_growth_bytes": null
+    },
+    {
+      "provider": "rho9",
+      "case": "stopped-masked-preserved",
+      "assertions_passed": true,
+      "ansible_rc": 0,
+      "changed_task_count": 1,
+      "selected_playbook_sha256": "e9abb8dc6cc5e347890247af4991818e0021e4b162c1e9d721236da03fe0f31a",
+      "file_content_changed": true,
+      "daemon_pid_changed": false,
+      "service_before": {
+        "ActiveState": "inactive",
+        "UnitFileState": "masked"
+      },
+      "service_after": {
+        "ActiveState": "inactive",
+        "UnitFileState": "masked"
+      },
+      "ownership_mode_preserved": true,
+      "new_linux_audit_user_device_records": null,
+      "file_audit_growth_bytes": null
+    },
+    {
+      "provider": "rho9",
+      "case": "running-masked-preserved",
+      "assertions_passed": true,
+      "ansible_rc": 0,
+      "changed_task_count": 1,
+      "selected_playbook_sha256": "e9abb8dc6cc5e347890247af4991818e0021e4b162c1e9d721236da03fe0f31a",
+      "file_content_changed": true,
+      "daemon_pid_changed": false,
+      "service_before": {
+        "ActiveState": "active",
+        "UnitFileState": "masked"
+      },
+      "service_after": {
+        "ActiveState": "active",
+        "UnitFileState": "masked"
+      },
+      "ownership_mode_preserved": true,
+      "new_linux_audit_user_device_records": null,
+      "file_audit_growth_bytes": null
+    },
+    {
+      "provider": "rho9",
+      "case": "check-mode-active",
+      "assertions_passed": true,
+      "ansible_rc": 0,
+      "changed_task_count": 1,
+      "selected_playbook_sha256": "e9abb8dc6cc5e347890247af4991818e0021e4b162c1e9d721236da03fe0f31a",
+      "file_content_changed": false,
+      "daemon_pid_changed": false,
+      "service_before": {
+        "ActiveState": "active",
+        "UnitFileState": "disabled"
+      },
+      "service_after": {
+        "ActiveState": "active",
+        "UnitFileState": "disabled"
+      },
+      "ownership_mode_preserved": true,
+      "new_linux_audit_user_device_records": null,
+      "file_audit_growth_bytes": null
+    },
+    {
+      "provider": "rho9",
+      "case": "relative-symlink-preserved",
+      "assertions_passed": true,
+      "ansible_rc": 0,
+      "changed_task_count": 1,
+      "selected_playbook_sha256": "e9abb8dc6cc5e347890247af4991818e0021e4b162c1e9d721236da03fe0f31a",
+      "file_content_changed": true,
+      "daemon_pid_changed": false,
+      "service_before": {
+        "ActiveState": "inactive",
+        "UnitFileState": "disabled"
+      },
+      "service_after": {
+        "ActiveState": "inactive",
+        "UnitFileState": "disabled"
+      },
+      "ownership_mode_preserved": true,
+      "new_linux_audit_user_device_records": null,
+      "file_audit_growth_bytes": null
+    },
+    {
+      "provider": "rho9",
+      "case": "missing-config-skipped",
+      "assertions_passed": true,
+      "ansible_rc": 0,
+      "changed_task_count": 0,
+      "selected_playbook_sha256": "e9abb8dc6cc5e347890247af4991818e0021e4b162c1e9d721236da03fe0f31a",
+      "file_content_changed": false,
+      "daemon_pid_changed": false,
+      "service_before": {
+        "ActiveState": "inactive",
+        "UnitFileState": "disabled"
+      },
+      "service_after": {
+        "ActiveState": "inactive",
+        "UnitFileState": "disabled"
+      },
+      "ownership_mode_preserved": true,
+      "new_linux_audit_user_device_records": null,
+      "file_audit_growth_bytes": null
+    },
+    {
+      "provider": "rho9",
+      "case": "native-restart-failure-rollback",
+      "assertions_passed": true,
+      "ansible_rc": 2,
+      "changed_task_count": 2,
+      "selected_playbook_sha256": "e9abb8dc6cc5e347890247af4991818e0021e4b162c1e9d721236da03fe0f31a",
+      "file_content_changed": false,
+      "daemon_pid_changed": true,
+      "service_before": {
+        "ActiveState": "active",
+        "UnitFileState": "disabled"
+      },
+      "service_after": {
+        "ActiveState": "failed",
+        "UnitFileState": "disabled"
+      },
+      "ownership_mode_preserved": true,
+      "new_linux_audit_user_device_records": null,
+      "file_audit_growth_bytes": null
+    },
+    {
+      "provider": "rho9",
+      "case": "operator-recovery-and-retry",
+      "assertions_passed": true,
+      "ansible_rc": 0,
+      "changed_task_count": 2,
+      "selected_playbook_sha256": "e9abb8dc6cc5e347890247af4991818e0021e4b162c1e9d721236da03fe0f31a",
+      "file_content_changed": true,
+      "daemon_pid_changed": true,
+      "service_before": {
+        "ActiveState": "active",
+        "UnitFileState": "disabled"
+      },
+      "service_after": {
+        "ActiveState": "active",
+        "UnitFileState": "disabled"
+      },
+      "ownership_mode_preserved": true,
+      "new_linux_audit_user_device_records": 2,
+      "file_audit_growth_bytes": 0
+    }
+  ]
+}

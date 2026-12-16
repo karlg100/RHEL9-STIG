@@ -1,0 +1,23 @@
+{
+  "task": {
+    "name": "LOW | RHEL-09-291025 | PATCH | RHEL 9 must enable Linux audit logging for the USBGuard daemon.",
+    "when": "rhel_09_291025",
+    "tags": [
+      "RHEL-09-291025",
+      "CAT3",
+      "CCI-000169",
+      "SRG-OS-000062-GPOS-00031",
+      "SV-258037r1014863_rule",
+      "V-258037",
+      "NIST800-53R4_AU-12",
+      "usb"
+    ],
+    "ansible.builtin.lineinfile": {
+      "path": "/etc/usbguard/usbguard-daemon.conf",
+      "regexp": "AuditBackend=",
+      "line": "AuditBackend=LinuxAudit"
+    }
+  },
+  "commit": "6e32db88259258ea08d0563c84070204ebcaf5ac",
+  "path": "tasks/Cat3/RHEL-09-2xxxxx.yml"
+}

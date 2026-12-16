@@ -1,0 +1,26 @@
+[
+  {
+    "role": 8,
+    "rule": "RHEL-08-030603",
+    "task_file": "tasks/Cat_3/RHEL-08-030xxx.yml",
+    "sha256": "bb503e1ca5390c409c1f8f717ab834725d7479fcadcededc103714bf8eae0cf6",
+    "all_unrelated_file_bytes_preserved": true,
+    "native_rule_name_gates_tags_preserved": true
+  },
+  {
+    "role": 9,
+    "rule": "RHEL-09-291025",
+    "task_file": "tasks/Cat3/RHEL-09-2xxxxx.yml",
+    "sha256": "5b363ae80de778117099064b3045f46a3b8a677b7c280e9c5ba6eedd8efcd985",
+    "all_unrelated_file_bytes_preserved": true,
+    "native_rule_name_gates_tags_preserved": true
+  },
+  {
+    "role": 10,
+    "rule": "RHEL-10-200563",
+    "task_file": "tasks/Cat2/RHEL-10-200xxx.yml",
+    "sha256": "129720297a67df08baff36968ad6b2dfa426140a0f551a5f52f96d323459ff9b",
+    "all_unrelated_file_bytes_preserved": true,
+    "native_rule_name_gates_tags_preserved": true
+  }
+]

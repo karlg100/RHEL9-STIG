@@ -1,0 +1,238 @@
+{
+  "role": 9,
+  "source_sha256": "5b363ae80de778117099064b3045f46a3b8a677b7c280e9c5ba6eedd8efcd985",
+  "results": [
+    {
+      "case": "baseline-missing-activation",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "case": "changed-running",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "case": "idempotent-rerun",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "case": "compliant-middle",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "case": "compliant-middle-rerun",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "case": "compliant-spaced",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "case": "compliant-spaced-rerun",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "case": "compliant-crlf",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "case": "compliant-crlf-rerun",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "case": "compliant-extended-whitespace",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "case": "compliant-extended-whitespace-rerun",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "case": "compliant-no-final-newline",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "case": "compliant-no-final-newline-rerun",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "case": "duplicates-spaced",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "case": "duplicate-leading-vt",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "case": "duplicate-leading-ff",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "case": "duplicate-leading-cr",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "case": "duplicate-key-ff",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "case": "duplicate-key-cr",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "case": "value-extended-whitespace",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "case": "value-nbsp",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "case": "value-em-space",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "case": "duplicates-compliant",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "case": "comments-and-tabs",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "case": "missing-setting",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "case": "missing-setting-no-eof",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "case": "crlf-change",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "case": "literal-template-comment",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "case": "stopped",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "case": "masked-stopped",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "case": "masked-running",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "case": "masked-runtime-running",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "case": "missing-service-discovery",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "case": "missing-discovery-stale-cache",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "case": "concurrently-stopped",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "case": "missing-config",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "case": "missing-config-check",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "case": "symlink",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "case": "check-mode",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "case": "rule-disabled",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "case": "category-disabled",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "case": "restart-failure",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "case": "restart-retry",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "case": "missing-package-with-config",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "case": "missing-package-and-config",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "case": "missing-package-check",
+      "passed": true,
+      "detail": ""
+    }
+  ],
+  "passed": 46,
+  "total": 46
+}

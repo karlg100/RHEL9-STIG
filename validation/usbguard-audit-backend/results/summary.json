@@ -1,0 +1,45 @@
+{
+  "suite_count": 5,
+  "passed": 232,
+  "total": 232,
+  "results": [
+    {
+      "suite": "rhel8",
+      "role": 8,
+      "passed": 46,
+      "total": 46,
+      "task_sha256": "bb503e1ca5390c409c1f8f717ab834725d7479fcadcededc103714bf8eae0cf6"
+    },
+    {
+      "suite": "rhel9",
+      "role": 9,
+      "passed": 46,
+      "total": 46,
+      "task_sha256": "5b363ae80de778117099064b3045f46a3b8a677b7c280e9c5ba6eedd8efcd985"
+    },
+    {
+      "suite": "rhel10",
+      "role": 10,
+      "passed": 47,
+      "total": 47,
+      "task_sha256": "129720297a67df08baff36968ad6b2dfa426140a0f551a5f52f96d323459ff9b"
+    },
+    {
+      "suite": "el8",
+      "role": 8,
+      "passed": 46,
+      "total": 46,
+      "task_sha256": "bb503e1ca5390c409c1f8f717ab834725d7479fcadcededc103714bf8eae0cf6"
+    },
+    {
+      "suite": "el10",
+      "role": 10,
+      "passed": 47,
+      "total": 47,
+      "task_sha256": "129720297a67df08baff36968ad6b2dfa426140a0f551a5f52f96d323459ff9b"
+    }
+  ],
+  "scope": "Actual selected Ansible tasks, RPM facts and file modules; controlled systemctl adapter. Separate native VM evidence must be cited separately.",
+  "source_changes": "Only the respective USBGuard audit-backend rule block; outer rule metadata and unrelated file bytes preserved.",
+  "validation": "Repository-configured yamllint; ansible-lint24.12.2/core2.16.1; git diff --check; all passed."
+}

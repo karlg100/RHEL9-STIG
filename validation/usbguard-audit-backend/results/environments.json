@@ -1,0 +1,35 @@
+[
+  {
+    "environment": "el8",
+    "os": "AlmaLinux 8.10 (Cerulean Leopard)",
+    "usbguard_rpm": "usbguard-1.0.0-13.el8.aarch64",
+    "ansible_core": "2.16.19",
+    "managed_python": "Python 3.6.8",
+    "architecture": "aarch64",
+    "service_effects": "controlled systemctl adapter; no native daemon/kernel acceptance",
+    "package_facts": "real RPM database, actual USBGuard RPM removal",
+    "source_provenance": "captured before extraction; unchanged bytes asserted after suite"
+  },
+  {
+    "environment": "el9",
+    "os": "AlmaLinux 9.9 (Chartreuse Bobcat)",
+    "usbguard_rpm": "usbguard-1.1.4-2.el9.aarch64",
+    "ansible_core": "2.19.5",
+    "managed_python": "Python 3.12.16",
+    "architecture": "aarch64",
+    "service_effects": "controlled systemctl adapter; no native daemon/kernel acceptance",
+    "package_facts": "real RPM database, actual USBGuard RPM removal",
+    "source_provenance": "captured before extraction; unchanged bytes asserted after suite"
+  },
+  {
+    "environment": "el10",
+    "os": "AlmaLinux 10.3 (Mauve Lion)",
+    "usbguard_rpm": "usbguard-1.1.4-2.el10.aarch64",
+    "ansible_core": "2.16.19",
+    "managed_python": "Python 3.12.16",
+    "architecture": "aarch64",
+    "service_effects": "controlled systemctl adapter; no native daemon/kernel acceptance",
+    "package_facts": "real RPM database, actual USBGuard RPM removal",
+    "source_provenance": "captured before extraction; unchanged bytes asserted after suite"
+  }
+]
