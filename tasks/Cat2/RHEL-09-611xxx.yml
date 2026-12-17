@@ -378,7 +378,22 @@
     - SV-258102r1045207_rule
     - V-258102
     - NIST800-53R4_IA-5
+  vars:
+    rhel9stig_pwquality_lcredit_configured: "{{ rhel9stig_pwquality_lcredit | int(default=none) }}"
   block:
+    - name: "MEDIUM | RHEL-09-611065 | AUDIT | Validate the configured lcredit requirement"
+      ansible.builtin.assert:
+        that:
+          - rhel9stig_pwquality_lcredit_configured is not none
+          - rhel9stig_pwquality_lcredit | string is match('^[+-]?[0-9]+$')
+        fail_msg: rhel9stig_pwquality_lcredit must be an integer
+
+    - name: "MEDIUM | RHEL-09-611065 | AUDIT | Read existing lcredit requirements"
+      ansible.builtin.slurp:
+        path: "{{ item }}"
+      loop: "{{ prelim_pwquality_conf_files.stdout_lines }}"
+      register: rhel9stig_pwquality_lcredit_files
+
     - name: "MEDIUM | RHEL-09-611065 | PATCH | Remove earlier active lcredit assignments"
       ansible.builtin.replace:
         path: "{{ item }}"
@@ -387,10 +402,19 @@
       loop: "{{ prelim_pwquality_conf_files.stdout_lines }}"
 
     - name: "MEDIUM | RHEL-09-611065 | PATCH | Set the configured lcredit requirement"
+      vars:
+        rhel9stig_pwquality_lcredit_values: >-
+          {{ rhel9stig_pwquality_lcredit_files.results
+          | map(attribute='content') | map('b64decode')
+          | map('regex_findall', '(?m)^[ \t]*lcredit[ \t]*=[ \t]*([+-]?[0-9]+)[ \t]*(?:#[^\r\n]*)?\r?$')
+          | flatten | map('int') | list }}
+        rhel9stig_pwquality_lcredit_effective: >-
+          {{ ([rhel9stig_pwquality_lcredit_configured] + rhel9stig_pwquality_lcredit_values) | min
+          if rhel9stig_pwquality_lcredit_configured < 0 else rhel9stig_pwquality_lcredit_configured }}
       ansible.builtin.lineinfile:
         path: "{{ item }}"
         regexp: '^[ \t]*lcredit[ \t]*='
-        line: "lcredit = {{ rhel9stig_pwquality_lcredit }}"
+        line: "lcredit = {{ rhel9stig_pwquality_lcredit_effective }}"
       loop: "{{ prelim_pwquality_conf_files.stdout_lines }}"
 
 - name: "MEDIUM | RHEL-09-611070 | PATCH | RHEL 9 must enforce password complexity by requiring that at least one numeric character be used."
@@ -405,7 +429,22 @@
     - SV-258103r1045210_rule
     - V-258103
     - NIST800-53R4_IA-5
+  vars:
+    rhel9stig_pwquality_dcredit_configured: "{{ rhel9stig_pwquality_dcredit | int(default=none) }}"
   block:
+    - name: "MEDIUM | RHEL-09-611070 | AUDIT | Validate the configured dcredit requirement"
+      ansible.builtin.assert:
+        that:
+          - rhel9stig_pwquality_dcredit_configured is not none
+          - rhel9stig_pwquality_dcredit | string is match('^[+-]?[0-9]+$')
+        fail_msg: rhel9stig_pwquality_dcredit must be an integer
+
+    - name: "MEDIUM | RHEL-09-611070 | AUDIT | Read existing dcredit requirements"
+      ansible.builtin.slurp:
+        path: "{{ item }}"
+      loop: "{{ prelim_pwquality_conf_files.stdout_lines }}"
+      register: rhel9stig_pwquality_dcredit_files
+
     - name: "MEDIUM | RHEL-09-611070 | PATCH | Remove earlier active dcredit assignments"
       ansible.builtin.replace:
         path: "{{ item }}"
@@ -414,10 +453,19 @@
       loop: "{{ prelim_pwquality_conf_files.stdout_lines }}"
 
     - name: "MEDIUM | RHEL-09-611070 | PATCH | Set the configured dcredit requirement"
+      vars:
+        rhel9stig_pwquality_dcredit_values: >-
+          {{ rhel9stig_pwquality_dcredit_files.results
+          | map(attribute='content') | map('b64decode')
+          | map('regex_findall', '(?m)^[ \t]*dcredit[ \t]*=[ \t]*([+-]?[0-9]+)[ \t]*(?:#[^\r\n]*)?\r?$')
+          | flatten | map('int') | list }}
+        rhel9stig_pwquality_dcredit_effective: >-
+          {{ ([rhel9stig_pwquality_dcredit_configured] + rhel9stig_pwquality_dcredit_values) | min
+          if rhel9stig_pwquality_dcredit_configured < 0 else rhel9stig_pwquality_dcredit_configured }}
       ansible.builtin.lineinfile:
         path: "{{ item }}"
         regexp: '^[ \t]*dcredit[ \t]*='
-        line: "dcredit = {{ rhel9stig_pwquality_dcredit }}"
+        line: "dcredit = {{ rhel9stig_pwquality_dcredit_effective }}"
       loop: "{{ prelim_pwquality_conf_files.stdout_lines }}"
 
 - name: "MEDIUM | RHEL-09-611075 | PATCH | RHEL 9 passwords for new users or password changes must have a 24 hours minimum password lifetime restriction in /etc/login.defs."
@@ -561,7 +609,22 @@
     - SV-258109r1045220_rule
     - V-258109
     - NIST800-53R4_IA-5
+  vars:
+    rhel9stig_pwquality_ocredit_configured: "{{ rhel9stig_pwquality_ocredit | int(default=none) }}"
   block:
+    - name: "MEDIUM | RHEL-09-611100 | AUDIT | Validate the configured ocredit requirement"
+      ansible.builtin.assert:
+        that:
+          - rhel9stig_pwquality_ocredit_configured is not none
+          - rhel9stig_pwquality_ocredit | string is match('^[+-]?[0-9]+$')
+        fail_msg: rhel9stig_pwquality_ocredit must be an integer
+
+    - name: "MEDIUM | RHEL-09-611100 | AUDIT | Read existing ocredit requirements"
+      ansible.builtin.slurp:
+        path: "{{ item }}"
+      loop: "{{ prelim_pwquality_conf_files.stdout_lines }}"
+      register: rhel9stig_pwquality_ocredit_files
+
     - name: "MEDIUM | RHEL-09-611100 | PATCH | Remove earlier active ocredit assignments"
       ansible.builtin.replace:
         path: "{{ item }}"
@@ -570,10 +633,19 @@
       loop: "{{ prelim_pwquality_conf_files.stdout_lines }}"
 
     - name: "MEDIUM | RHEL-09-611100 | PATCH | Set the configured ocredit requirement"
+      vars:
+        rhel9stig_pwquality_ocredit_values: >-
+          {{ rhel9stig_pwquality_ocredit_files.results
+          | map(attribute='content') | map('b64decode')
+          | map('regex_findall', '(?m)^[ \t]*ocredit[ \t]*=[ \t]*([+-]?[0-9]+)[ \t]*(?:#[^\r\n]*)?\r?$')
+          | flatten | map('int') | list }}
+        rhel9stig_pwquality_ocredit_effective: >-
+          {{ ([rhel9stig_pwquality_ocredit_configured] + rhel9stig_pwquality_ocredit_values) | min
+          if rhel9stig_pwquality_ocredit_configured < 0 else rhel9stig_pwquality_ocredit_configured }}
       ansible.builtin.lineinfile:
         path: "{{ item }}"
         regexp: '^[ \t]*ocredit[ \t]*='
-        line: "ocredit = {{ rhel9stig_pwquality_ocredit }}"
+        line: "ocredit = {{ rhel9stig_pwquality_ocredit_effective }}"
       loop: "{{ prelim_pwquality_conf_files.stdout_lines }}"
 
 - name: "MEDIUM | RHEL-09-611105 | PATCH | RHEL 9 must prevent the use of dictionary words for passwords."
@@ -607,7 +679,22 @@
     - SV-258111r1045226_rule
     - V-258111
     - NIST800-53R4_IA-5
+  vars:
+    rhel9stig_pwquality_ucredit_configured: "{{ rhel9stig_pwquality_ucredit | int(default=none) }}"
   block:
+    - name: "MEDIUM | RHEL-09-611110 | AUDIT | Validate the configured ucredit requirement"
+      ansible.builtin.assert:
+        that:
+          - rhel9stig_pwquality_ucredit_configured is not none
+          - rhel9stig_pwquality_ucredit | string is match('^[+-]?[0-9]+$')
+        fail_msg: rhel9stig_pwquality_ucredit must be an integer
+
+    - name: "MEDIUM | RHEL-09-611110 | AUDIT | Read existing ucredit requirements"
+      ansible.builtin.slurp:
+        path: "{{ item }}"
+      loop: "{{ prelim_pwquality_conf_files.stdout_lines }}"
+      register: rhel9stig_pwquality_ucredit_files
+
     - name: "MEDIUM | RHEL-09-611110 | PATCH | Remove earlier active ucredit assignments"
       ansible.builtin.replace:
         path: "{{ item }}"
@@ -616,10 +703,19 @@
       loop: "{{ prelim_pwquality_conf_files.stdout_lines }}"
 
     - name: "MEDIUM | RHEL-09-611110 | PATCH | Set the configured ucredit requirement"
+      vars:
+        rhel9stig_pwquality_ucredit_values: >-
+          {{ rhel9stig_pwquality_ucredit_files.results
+          | map(attribute='content') | map('b64decode')
+          | map('regex_findall', '(?m)^[ \t]*ucredit[ \t]*=[ \t]*([+-]?[0-9]+)[ \t]*(?:#[^\r\n]*)?\r?$')
+          | flatten | map('int') | list }}
+        rhel9stig_pwquality_ucredit_effective: >-
+          {{ ([rhel9stig_pwquality_ucredit_configured] + rhel9stig_pwquality_ucredit_values) | min
+          if rhel9stig_pwquality_ucredit_configured < 0 else rhel9stig_pwquality_ucredit_configured }}
       ansible.builtin.lineinfile:
         path: "{{ item }}"
         regexp: '^[ \t]*ucredit[ \t]*='
-        line: "ucredit = {{ rhel9stig_pwquality_ucredit }}"
+        line: "ucredit = {{ rhel9stig_pwquality_ucredit_effective }}"
       loop: "{{ prelim_pwquality_conf_files.stdout_lines }}"
 
 - name: "MEDIUM | RHEL-09-611115 | PATCH | RHEL 9 must require the change of at least eight characters when passwords are changed."
