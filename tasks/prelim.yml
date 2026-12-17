@@ -307,7 +307,8 @@
     - rhel_09_611100 or
       rhel_09_611060 or
       rhel_09_611065 or
-      rhel_09_611070
+      rhel_09_611070 or
+      rhel_09_611110
   tags: always
   ansible.builtin.shell: |
     set -o pipefail
