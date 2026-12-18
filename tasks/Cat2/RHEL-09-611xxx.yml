@@ -564,12 +564,20 @@
     - SV-258110r1045223_rule
     - V-258110
     - NIST800-53R4_CM-6
-  ansible.builtin.lineinfile:
-    path: "{{ item }}"
-    regexp: \s*dictcheck\s*=\s*
-    line: "dictcheck = {{ rhel9stig_pwquality_dictcheck }}"
-    backrefs: true
-  loop: "{{ prelim_pwquality_conf_files.stdout_lines }}"
+  block:
+    - name: "MEDIUM | RHEL-09-611105 | PATCH | Remove duplicate dictcheck settings"
+      ansible.builtin.replace:
+        path: "{{ item }}"
+        regexp: '^[ \t]*dictcheck[ \t]*=[^\r\n]*(?:\r?\n|$)(?=[\s\S]*^[ \t]*dictcheck[ \t]*=)'
+        replace: ''
+      loop: "{{ prelim_pwquality_conf_files.stdout_lines }}"
+
+    - name: "MEDIUM | RHEL-09-611105 | PATCH | Set dictionary checking policy"
+      ansible.builtin.lineinfile:
+        path: "{{ item }}"
+        regexp: '^[ \t]*dictcheck[ \t]*='
+        line: "dictcheck = {{ rhel9stig_pwquality_dictcheck }}"
+      loop: "{{ prelim_pwquality_conf_files.stdout_lines }}"
 
 - name: "MEDIUM | RHEL-09-611110 | PATCH | RHEL 9 must enforce password complexity by requiring that at least one uppercase character be used."
   when:

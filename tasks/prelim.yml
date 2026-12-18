@@ -305,6 +305,7 @@
 - name: PRELIM | Find all pwquality files.
   when:
     - rhel_09_611100 or
+      rhel_09_611105 or
       rhel_09_611060 or
       rhel_09_611065 or
       rhel_09_611070
