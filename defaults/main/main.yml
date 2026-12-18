@@ -934,7 +934,13 @@ rhel9stig_pwquality_ucredit: -1
 rhel9stig_pwquality_dictcheck: 1
 
 # difok: characters that must differ from the old password. 8 or more.
+# Accepts integers or integer strings. Nonpositive exceptions are applied exactly.
 rhel9stig_pwquality_difok: 8
+
+# Preserve the highest active difok value across the main file and snippets when
+# the configured value is positive. Set false to intentionally apply an exact
+# lower positive value; an explicit 0 is always honored.
+rhel9stig_pwquality_difok_preserve_stronger: true
 
 # maxclassrepeat: longest run of characters of the same class. 4 or less.
 rhel9stig_pwquality_maxclassrepeat: 4

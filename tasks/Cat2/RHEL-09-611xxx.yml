@@ -602,12 +602,47 @@
     - SV-258112r1045229_rule
     - V-258112
     - NIST800-53R4_IA-5
-  ansible.builtin.lineinfile:
-    path: "{{ item }}"
-    regexp: \s*difok\s*=\s*
-    line: "difok = {{ rhel9stig_pwquality_difok }}"
-    backrefs: true
-  loop: "{{ prelim_pwquality_conf_files.stdout_lines }}"
+  vars:
+    rhel9stig_pwquality_difok_configured: "{{ rhel9stig_pwquality_difok | string | trim | int(default=none) }}"
+  block:
+    - name: "MEDIUM | RHEL-09-611115 | AUDIT | Validate the configured changed-character requirement"
+      ansible.builtin.assert:
+        that:
+          - rhel9stig_pwquality_difok_configured is not none
+          - rhel9stig_pwquality_difok | string | trim is match('^[+-]?[0-9]+$')
+          - rhel9stig_pwquality_difok_configured >= -2147483648
+          - rhel9stig_pwquality_difok_configured <= 2147483647
+        fail_msg: rhel9stig_pwquality_difok must be an integer supported by libpwquality
+
+    - name: "MEDIUM | RHEL-09-611115 | AUDIT | Read existing changed-character requirements"
+      ansible.builtin.slurp:
+        path: "{{ item }}"
+      loop: "{{ prelim_pwquality_conf_files.stdout_lines }}"
+      register: rhel9stig_pwquality_difok_files
+
+    - name: "MEDIUM | RHEL-09-611115 | PATCH | Remove earlier active difok assignments"
+      ansible.builtin.replace:
+        path: "{{ item }}"
+        regexp: '^[ \t]*difok[ \t]*=[^\r\n]*(?:\r?\n|$)(?=[\s\S]*^[ \t]*difok[ \t]*=)'
+        replace: ''
+      loop: "{{ prelim_pwquality_conf_files.stdout_lines }}"
+
+    - name: "MEDIUM | RHEL-09-611115 | PATCH | Set the changed-character requirement"
+      vars:
+        rhel9stig_pwquality_difok_values: >-
+          {{ rhel9stig_pwquality_difok_files.results
+          | map(attribute='content') | map('b64decode')
+          | map('regex_findall', '(?m)^[ \t]*difok[ \t]*=[ \t]*([+-]?[0-9]+)[ \t]*(?:#[^\r\n]*)?\r?$')
+          | flatten | map('int') | select('gt', 0) | select('le', 2147483647) | list }}
+        rhel9stig_pwquality_difok_effective: >-
+          {{ ([rhel9stig_pwquality_difok_configured] + rhel9stig_pwquality_difok_values) | max
+          if rhel9stig_pwquality_difok_configured > 0 and rhel9stig_pwquality_difok_preserve_stronger | bool
+          else rhel9stig_pwquality_difok_configured }}
+      ansible.builtin.lineinfile:
+        path: "{{ item }}"
+        regexp: '^[ \t]*difok[ \t]*='
+        line: "difok = {{ rhel9stig_pwquality_difok_effective }}"
+      loop: "{{ prelim_pwquality_conf_files.stdout_lines }}"
 
 - name: "MEDIUM | RHEL-09-611120 | PATCH | RHEL 9 must require the maximum number of repeating characters of the same character class be limited to four when passwords are changed."
   when:
